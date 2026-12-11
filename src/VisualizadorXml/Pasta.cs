@@ -182,6 +182,8 @@ internal static class Pasta
         // MDF-e e CT-e primeiro: eles também têm <infNFe> (as notas transportadas, em infDoc).
         var infNFSe = D(raiz, "infNFSe");
         if (infNFSe != null) return Servico(infNFSe, arquivo, rel);
+        var infAbrasf = raiz.DescendantsAndSelf().Where(e => e.Name.LocalName == "InfNfse" && e.Parent?.Name.LocalName == "Nfse").ToList();
+        if (infAbrasf.Count > 0) return ServicoAbrasf(infAbrasf, arquivo, rel);
         // Evento da NFS-e nacional: evento/infEvento/pedRegEvento/infPedReg/e101101…
         var infPedReg = D(raiz, "infPedReg");
         if (infPedReg != null && T(F(infPedReg, "chNFSe")) != null) return EvtNFSe(raiz, infPedReg, arquivo, rel);
@@ -258,6 +260,32 @@ internal static class Pasta
             T(F(inf, "dhProc")) ?? T(F(dps, "dhEmi")), Doc(emit) ?? Doc(prest), T(F(emit, "xNome")) ?? T(F(prest, "xNome")), ufPrest,
             Doc(toma), T(F(toma, "xNome")), ufToma, Valor(D(F(dps, "valores"), "vServ")), descServ,
             sit, cStat, T(F(inf, "nDFSe")), T(F(dps, "tpAmb")) == "2", null, null, null);
+    }
+
+    /// <summary>
+    /// NFS-e municipal no padrão ABRASF (1.0 e 2.0x). Não tem chave de acesso; o cancelamento vem no próprio
+    /// CompNfse (NfseCancelamento). Um arquivo pode ter várias notas (resposta de consulta): a linha mostra a 1ª.
+    /// </summary>
+    private static Linha ServicoAbrasf(List<XElement> notas, string arquivo, string rel)
+    {
+        var inf = notas[0];
+        var decl = D(inf, "InfDeclaracaoPrestacaoServico") ?? inf;
+        var serv = F(decl, "Servico");
+        var val = F(serv, "Valores");
+        var ps = F(inf, "PrestadorServico");
+        var tm = F(decl, "TomadorServico") ?? F(decl, "Tomador") ?? F(inf, "TomadorServico");
+        var comp = inf.Ancestors().FirstOrDefault(a => a.Name.LocalName == "CompNfse");
+        static string? DocAbrasf(XElement? el) =>
+            T(D(el, "Cnpj")) ?? T(D(el, "Cpf"));
+        var sit = F(comp, "NfseCancelamento") != null ? "Cancelada" : F(comp, "NfseSubstituicao") != null ? "Substituída" : "Autorizada";
+        var ufPrest = T(D(F(ps, "Endereco"), "Uf")) ?? T(D(F(inf, "OrgaoGerador"), "Uf"));
+        var desc = T(F(serv, "Discriminacao"));
+        if (desc is { Length: > 80 }) desc = desc[..80] + "…";
+        if (notas.Count > 1) desc = $"Arquivo com {notas.Count} NFS-e (linha mostra a 1ª)" + (desc != null ? $" · {desc}" : "");
+        return new(arquivo, rel, "NFS-e", "NFS-e", null, T(D(F(decl, "Rps") ?? F(inf, "IdentificacaoRps"), "Serie")), T(F(inf, "Numero")), null,
+            T(F(inf, "DataEmissao")), DocAbrasf(F(decl, "Prestador")) ?? DocAbrasf(F(ps, "IdentificacaoPrestador")), T(F(ps, "RazaoSocial")), ufPrest,
+            DocAbrasf(F(tm, "IdentificacaoTomador")), T(F(tm, "RazaoSocial")), T(D(F(tm, "Endereco"), "Uf")),
+            Valor(F(val, "ValorServicos")), desc, sit, null, T(F(inf, "CodigoVerificacao")), false, null, null, null);
     }
 
     private static Linha EvtNFSe(XElement raiz, XElement ped, string arquivo, string rel)

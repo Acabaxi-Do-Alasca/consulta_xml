@@ -159,6 +159,11 @@
 .danfse .nb-canhoto { border-bottom: 0; border-top: .5pt dashed #000; margin-top: 3mm; }
 .danfse .nb-canhoto .nr { text-transform: uppercase; font-size: 6.5pt; }
 /* NT 008 2.5: "CANCELADA"/"SUBSTITUÍDA" na diagonal, Arial normal, mínimo 50 pt, cinza K35 */
+/* NFS-e ABRASF: um arquivo pode trazer várias notas, cada uma numa folha */
+.danfse .abrasf-cab { grid-template-columns: 1fr 1fr 50mm; }
+.danfse .abrasf-num { align-items: flex-end; }
+.danfse .abrasf-num b { font-size: 11pt; }
+.folha.abrasf + .folha.abrasf { margin-top: 8mm; break-before: page; }
 .folha.danfse .marca-cancelada { color: rgba(0, 0, 0, .35); border: 0; font-family: Arial, sans-serif; font-weight: normal; font-size: 80pt; }
 
 /* avisos e marca d'água */
@@ -208,6 +213,7 @@
   .folha .alerta-doc { display: none; }
   /* PDF único com vários documentos: cada um começa numa página nova, e a marca d'água fica no documento dele
      (com position: fixed ela se repetiria em todas as páginas do arquivo). */
+  .folha.abrasf .marca-dagua { position: absolute; top: 125mm; }   /* várias NFS-e no arquivo: a marca é de cada uma */
   .lote-unico .doc-lote { position: relative; }
   .lote-unico .doc-lote + .doc-lote { break-before: page; }
   .lote-unico .folha .marca-dagua { position: absolute; top: 125mm; }

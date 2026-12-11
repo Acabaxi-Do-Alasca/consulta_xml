@@ -86,7 +86,7 @@ body.inativa #barra .aba:not(.ativa), body.inativa .marca { opacity: .6; }
 .selo.cte, .selo.cteos { background: #fbecc8; color: #87500b; }
 .selo.evento { background: #ece3fa; color: #5f2a9c; }
 .selo.mdfe { background: #d6f0f3; color: #0d5e69; }
-.selo.nfse { background: #fde3d7; color: #8a3410; }
+.selo.nfse, .selo.nfseAbrasf { background: #fde3d7; color: #8a3410; }
 .aba.alterada .nome::after { content: " •"; color: var(--acento); font-weight: 700; }
 
 /* ---------- barra de ferramentas ---------- */

@@ -62,6 +62,35 @@ public class PastaTestes
     }
 
     [Fact]
+    public void Nfse_abrasf_2_04_e_reconhecida()
+    {
+        var l = Pasta.Resumir(Amostras.Caminho("nfse-abrasf-exemplo.xml"), Amostras.Pasta);
+        Assert.Null(l.erro);
+        Assert.Equal("NFS-e", l.tipo);
+        Assert.Equal("318", l.numero);
+        Assert.Equal("CONSULTORIA EXEMPLO SISTEMAS LTDA", l.emitNome);
+        Assert.Equal("33444555000166", l.emitDoc);
+        Assert.Equal("EMPRESA EXEMPLO DISTRIBUIDORA LTDA", l.destNome);
+        Assert.Equal("MG", l.uf);
+        Assert.Equal(3500.00m, l.valor);
+        Assert.Equal("Autorizada", l.situacao);
+        Assert.Equal("A", l.serie);
+    }
+
+    [Fact]
+    public void Lista_abrasf_1_0_mostra_a_primeira_nota_cancelada()
+    {
+        var l = Pasta.Resumir(Amostras.Caminho("nfse-abrasf-lista-exemplo.xml"), Amostras.Pasta);
+        Assert.Equal("NFS-e", l.tipo);
+        Assert.Equal("2024000000000077", l.numero);
+        Assert.Equal("55666777000188", l.emitDoc);
+        Assert.Equal("11222333000181", l.destDoc);
+        Assert.Equal(1250.00m, l.valor);
+        Assert.Equal("Cancelada", l.situacao);
+        Assert.StartsWith("Arquivo com 2 NFS-e", l.natOp);
+    }
+
+    [Fact]
     public void Nfse_de_homologacao_autorizada()
     {
         var l = Pasta.Resumir(Amostras.Caminho("nfse-exemplo.xml"), Amostras.Pasta);

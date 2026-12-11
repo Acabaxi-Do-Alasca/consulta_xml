@@ -24,7 +24,7 @@ internal static class Amostras
     public static IEnumerable<object[]> Fiscais() =>
     [
         ["nfe-exemplo.xml"], ["nfe-reforma-exemplo.xml"], ["nfce-exemplo.xml"], ["cte-exemplo.xml"], ["cteos-exemplo.xml"],
-        ["mdfe-exemplo.xml"], ["nfse-exemplo.xml"], ["evento-cancelamento.xml"], ["nfse-evento-cancelamento.xml"],
+        ["mdfe-exemplo.xml"], ["nfse-exemplo.xml"], ["nfse-abrasf-exemplo.xml"], ["evento-cancelamento.xml"], ["nfse-evento-cancelamento.xml"],
     ];
 
     /// <summary>Pasta temporária com cópias de alguns exemplos (apagada no Dispose).</summary>

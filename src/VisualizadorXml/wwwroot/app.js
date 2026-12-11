@@ -385,7 +385,8 @@
   function aplicarEventos(aba) {
     const p = aba.painelDoc;
     if (!p) return;
-    p.querySelectorAll('.faixa-eventos, .marca-cancelada').forEach(el => el.remove());
+    // .marca-xml: tarja que o próprio XML justifica (NFS-e ABRASF com NfseCancelamento); fica.
+    p.querySelectorAll('.faixa-eventos, .marca-cancelada:not(.marca-xml)').forEach(el => el.remove());
     const { cancelamento, rotuloCancel, encerramento, cces, outros } = resumoEventos(aba);
     if (!cancelamento && !encerramento && !cces.length && !outros.length) return;
     const e = Documentos.F.esc, F = Documentos.F;

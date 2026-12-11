@@ -9,6 +9,7 @@ Aplicativo Windows para abrir arquivos `.xml` com dois cliques e alternar entre 
 | CT-e (modelo 57) | DACTE (A4) |
 | CT-e OS (modelo 67: transporte de pessoas, valores, excesso de bagagem) | DACTE OS (A4) |
 | NFS-e de padrão nacional | DANFSe v2.0 (A4, leiaute da NT 008 SE/CGNFS-e v1.02, com QR Code da consulta pública e IBS/CBS) |
+| NFS-e municipal no padrão ABRASF (1.0 e 2.0x: Ginfes, Betha, ISS.net…), inclusive arquivos de consulta com várias notas | Representação no estilo do DANFSe, uma folha por nota, com tarja CANCELADA/SUBSTITUÍDA quando o XML traz o cancelamento (não há DANFSe oficial nem chave de acesso; o app não valida pelo schema, que é de cada prefeitura) |
 | MDF-e (modelo 58) | DAMDFE (A4, com QR Code, veículos, condutores e documentos por município de descarga) |
 | Eventos (cancelamento, carta de correção, manifestação…) | Resumo do evento |
 | Qualquer outro XML | Só a visualização XML |
@@ -178,6 +179,6 @@ Requisito: Microsoft Edge WebView2 Runtime (já vem no Windows 10/11 atualizado)
 
 - O DANFE longo continua nas páginas seguintes repetindo só o cabeçalho da tabela de itens, sem o quadro do emitente e sem "Folha X/Y".
 - O PDF da NFC-e sai em folha A4, com o cupom centralizado.
-- NFS-e municipais (leiautes próprios de cada prefeitura, como ABRASF) abrem só como XML. O DACTE OS mostra o quadro
+- NFS-e municipais fora do padrão ABRASF (como a NFS-e paulistana) abrem só como XML. O DACTE OS mostra o quadro
   específico só do modal rodoviário (fretamento). MDF-e de modal aéreo, aquaviário ou ferroviário
   mostra o DAMDFE sem o quadro específico do modal.

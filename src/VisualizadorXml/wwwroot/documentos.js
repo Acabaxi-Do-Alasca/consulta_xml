@@ -30,6 +30,8 @@ window.Documentos = (() => {
     infCte: xml => X.descTodos(xml, 'infCte').find(n => ['CTe', 'CTeOS', 'GTVe'].includes(n.parentElement?.localName)) || null,
     infMDFe: xml => X.descTodos(xml, 'infMDFe').find(n => n.parentElement?.localName === 'MDFe') || null,
     infNFSe: xml => X.descTodos(xml, 'infNFSe').find(n => n.parentElement?.localName === 'NFSe') || null,
+    // NFS-e municipal no padrão ABRASF (1.0 e 2.0x, de Ginfes, Betha, ISS.net etc.): Nfse/InfNfse, uma ou várias por arquivo.
+    infNfseAbrasf: xml => X.descTodos(xml, 'InfNfse').filter(n => n.parentElement?.localName === 'Nfse'),
   };
 
   // ---------- formatação ----------
@@ -200,6 +202,20 @@ window.Documentos = (() => {
       };
     }
 
+    const abrasf = X.infNfseAbrasf(xml);
+    if (abrasf.length) {
+      const n = Abrasf.ler(abrasf[0]);
+      return {
+        xml, tipo: 'nfseAbrasf',
+        info: {
+          sigla: 'NFS-e', rotulo: 'NFS-e',
+          resumo: (abrasf.length > 1 ? `${abrasf.length} NFS-e neste arquivo · 1ª: ` : '') +
+            `NFS-e nº ${n.numero} · ${n.prestador.nome}${n.tomador.nome ? ` → ${n.tomador.nome}` : ''} · R$ ${F.moeda0(n.valores.servicos)}` +
+            (n.situacao ? ` · ${n.situacao}` : ''),
+        },
+      };
+    }
+
     // Evento da NFS-e nacional: evento/infEvento/pedRegEvento/infPedReg/e101101 (cancelamento), e105102 (substituição)…
     const infPedReg = X.desc(xml, 'infPedReg');
     if (infPedReg && X.t(infPedReg, 'chNFSe')) {
@@ -241,6 +257,7 @@ window.Documentos = (() => {
       case 'cteos': return dacteOs(analise.xml, qr);
       case 'mdfe': return damdfe(analise.xml, qr);
       case 'nfse': return danfse(analise.xml, qr);
+      case 'nfseAbrasf': return X.infNfseAbrasf(analise.xml).map(inf => nfseAbrasf(inf)).join('');
       case 'eventoNfse': return eventoNfse(analise.xml);
       case 'evento': return evento(analise.xml);
       default: return '';
@@ -1232,6 +1249,154 @@ window.Documentos = (() => {
     11: 'RO', 12: 'AC', 13: 'AM', 14: 'RR', 15: 'PA', 16: 'AP', 17: 'TO', 21: 'MA', 22: 'PI', 23: 'CE', 24: 'RN', 25: 'PB', 26: 'PE',
     27: 'AL', 28: 'SE', 29: 'BA', 31: 'MG', 32: 'ES', 33: 'RJ', 35: 'SP', 41: 'PR', 42: 'SC', 43: 'RS', 50: 'MS', 51: 'MT', 52: 'GO', 53: 'DF',
   };
+
+  // ======================================================================
+  // NFS-e municipal no padrão ABRASF (1.0 e 2.0x). Não há DANFSe oficial nem chave de acesso: cada prefeitura
+  // tem o próprio leiaute de impressão. Aqui sai uma representação com os mesmos quadros do DANFSe nacional.
+  // As tags mudam entre versões (1.0: Servico/PrestadorServico/TomadorServico em InfNfse; 2.0x: dentro de
+  // DeclaracaoPrestacaoServico/InfDeclaracaoPrestacaoServico, com Tomador ou TomadorServico), por isso a leitura
+  // procura cada campo nos lugares possíveis.
+  // ======================================================================
+  const Abrasf = (() => {
+    const pri = (...v) => v.find(x => x) || '';
+    const docDe = el => pri(X.t(el, 'CpfCnpj/Cnpj'), X.t(el, 'CpfCnpj/Cpf'), X.t(el, 'Cnpj'), X.t(el, 'Cpf'));
+    const endereco = en => en && {
+      rua: [X.t(en, 'Endereco') || X.t(en, 'Logradouro'), X.t(en, 'Numero'), X.t(en, 'Complemento')].filter(Boolean).join(', '),
+      bairro: X.t(en, 'Bairro'), cMun: X.t(en, 'CodigoMunicipio') || X.t(en, 'Cidade'), uf: X.t(en, 'Uf') || X.t(en, 'Estado'), cep: X.t(en, 'Cep'),
+    };
+    // Alíquota: o 1.0 grava fração (0.05 = 5%), o 2.0x grava percentual (5.00). O ISS vai de 2% a 5%.
+    const aliquota = v => { const n = parseFloat(v); return isNaN(n) ? '' : String(n > 0 && n < 1 ? +(n * 100).toFixed(4) : n); };
+
+    function ler(inf) {
+      const comp = (() => { let p = inf; while (p && p.localName !== 'CompNfse') p = p.parentElement; return p; })();
+      const decl = X.desc(inf, 'InfDeclaracaoPrestacaoServico') || inf;
+      const serv = X.el(decl, 'Servico'), val = X.el(serv, 'Valores'), valNfse = X.el(inf, 'ValoresNfse');
+      const v = nome => pri(X.t(valNfse, nome), X.t(val, nome));
+      const ps = X.el(inf, 'PrestadorServico'), pDecl = X.el(decl, 'Prestador');
+      const tm = X.el(decl, 'TomadorServico') || X.el(decl, 'Tomador') || X.el(inf, 'TomadorServico');
+      const im = X.el(decl, 'Intermediario') || X.el(inf, 'IntermediarioServico');
+      const rps = X.el(decl, 'Rps/IdentificacaoRps') || X.el(inf, 'IdentificacaoRps');
+      const cancel = X.el(comp, 'NfseCancelamento');
+      const subst = X.el(comp, 'NfseSubstituicao');
+      const issRetido = X.t(serv, 'IssRetido') || X.t(val, 'IssRetido');
+      return {
+        numero: X.t(inf, 'Numero'), verificacao: X.t(inf, 'CodigoVerificacao'),
+        emissao: X.t(inf, 'DataEmissao'), competencia: X.t(decl, 'Competencia') || X.t(inf, 'Competencia'),
+        rps: rps && { numero: X.t(rps, 'Numero'), serie: X.t(rps, 'Serie'), emissao: X.t(decl, 'Rps/DataEmissao') || X.t(inf, 'DataEmissaoRps') },
+        substituida: X.t(inf, 'NfseSubstituida'),
+        municipioGerador: X.t(inf, 'OrgaoGerador/CodigoMunicipio'), ufGerador: X.t(inf, 'OrgaoGerador/Uf'),
+        prestador: {
+          doc: pri(docDe(X.el(pDecl, 'CpfCnpj') ? pDecl : null), docDe(X.el(ps, 'IdentificacaoPrestador'))),
+          im: pri(X.t(pDecl, 'InscricaoMunicipal'), X.t(ps, 'IdentificacaoPrestador/InscricaoMunicipal')),
+          nome: X.t(ps, 'RazaoSocial'), fantasia: X.t(ps, 'NomeFantasia'),
+          end: endereco(X.el(ps, 'Endereco')), fone: X.t(ps, 'Contato/Telefone'), email: X.t(ps, 'Contato/Email'),
+        },
+        tomador: {
+          doc: docDe(X.el(tm, 'IdentificacaoTomador')), im: X.t(tm, 'IdentificacaoTomador/InscricaoMunicipal'),
+          nome: X.t(tm, 'RazaoSocial'), end: endereco(X.el(tm, 'Endereco')),
+          fone: X.t(tm, 'Contato/Telefone'), email: X.t(tm, 'Contato/Email'),
+        },
+        intermediario: im && { doc: docDe(X.el(im, 'IdentificacaoIntermediario') || im), nome: X.t(im, 'RazaoSocial') },
+        servico: {
+          item: X.t(serv, 'ItemListaServico'), cnae: X.t(serv, 'CodigoCnae'), codMun: X.t(serv, 'CodigoTributacaoMunicipio'),
+          discriminacao: X.t(serv, 'Discriminacao'), cMun: X.t(serv, 'CodigoMunicipio'), incidencia: X.t(serv, 'MunicipioIncidencia'),
+          exigibilidade: X.t(serv, 'ExigibilidadeISS'), natureza: X.t(inf, 'NaturezaOperacao'),
+        },
+        simples: X.t(decl, 'OptanteSimplesNacional') || X.t(inf, 'OptanteSimplesNacional'),
+        valores: {
+          servicos: X.t(val, 'ValorServicos'), deducoes: X.t(val, 'ValorDeducoes'),
+          descIncond: X.t(val, 'DescontoIncondicionado'), descCond: X.t(val, 'DescontoCondicionado'),
+          base: v('BaseCalculo'), aliquota: aliquota(v('Aliquota')), iss: v('ValorIss'), issRetido: issRetido === '1',
+          retidoInformado: !!issRetido, pis: X.t(val, 'ValorPis'), cofins: X.t(val, 'ValorCofins'), inss: X.t(val, 'ValorInss'),
+          ir: X.t(val, 'ValorIr'), csll: X.t(val, 'ValorCsll'), outras: X.t(val, 'OutrasRetencoes'),
+          tributos: X.t(val, 'ValTotTributos'), liquido: v('ValorLiquidoNfse'), credito: X.t(inf, 'ValorCredito'),
+        },
+        outras: X.t(inf, 'OutrasInformacoes'),
+        situacao: cancel ? 'Cancelada' : subst ? 'Substituída' : '',
+        cancelamento: cancel && { dh: X.t(X.desc(cancel, 'DataHora')), codigo: X.t(X.desc(cancel, 'CodigoCancelamento')) },
+        substituidora: X.t(X.desc(subst, 'NfseSubstituidora')),
+      };
+    }
+    return { ler };
+  })();
+
+  const EXIG_ISS = { 1: 'EXIGÍVEL', 2: 'NÃO INCIDÊNCIA', 3: 'ISENÇÃO', 4: 'EXPORTAÇÃO', 5: 'IMUNIDADE', 6: 'SUSPENSA POR DECISÃO JUDICIAL', 7: 'SUSPENSA POR PROCESSO ADMINISTRATIVO' };
+  const NATUREZA_ABRASF = { 1: 'TRIBUTAÇÃO NO MUNICÍPIO', 2: 'TRIBUTAÇÃO FORA DO MUNICÍPIO', 3: 'ISENÇÃO', 4: 'IMUNE', 5: 'EXIGIBILIDADE SUSPENSA POR DECISÃO JUDICIAL', 6: 'EXIGIBILIDADE SUSPENSA POR PROCEDIMENTO ADMINISTRATIVO' };
+  const CANCEL_ABRASF = { 1: 'Erro na emissão', 2: 'Serviço não prestado', 3: 'Erro de assinatura', 4: 'Duplicidade da nota', 5: 'Erro de processamento' };
+
+  function nfseAbrasf(inf) {
+    const n = Abrasf.ler(inf);
+    const traco = v => (v === '' || v == null ? '-' : v);
+    const rs = v => (v === '' || v == null ? '-' : `R$ ${F.moeda0(v)}`);
+    const munUf = (c, uf) => c ? `${window.MUNICIPIOS_IBGE?.[c] || c} / ${uf || UF_IBGE[c.slice(0, 2)] || '-'}` : '';
+    const cel = (rot, val, o = {}) => `<div class="nc${o.cls ? ' ' + o.cls : ''}" style="grid-column:span ${o.span || 1}">` +
+      `<div class="nr">${e(rot)}</div><div class="nv">${e(traco(val))}</div></div>`;
+    const tit = t => `<div class="nc nt">${e(t)}</div>`;
+    const bloco = linhas => `<div class="nb">${linhas.join('')}</div>`;
+    const pessoa = (titulo, p) => bloco([
+      tit(titulo), cel('CNPJ / CPF', F.doc(p.doc)), cel('Inscrição municipal', p.im), cel('Telefone', F.fone(p.fone)),
+      cel('Nome / razão social', [p.nome, p.fantasia].filter(Boolean).join(' - '), { span: 2 }),
+      cel('Município / UF', munUf(p.end?.cMun, p.end?.uf)), cel('CEP', F.cep(p.end?.cep)),
+      cel('Endereço', [p.end?.rua, p.end?.bairro].filter(Boolean).join(' - '), { span: 2 }), cel('E-mail', p.email, { span: 2 }),
+    ]);
+    const prefeitura = munUf(n.municipioGerador || n.prestador.end?.cMun, n.ufGerador);
+    const val = n.valores;
+
+    const cab = `
+      <div class="nfse-cab abrasf-cab">
+        <div class="nfse-mun"><b>${e(prefeitura ? `Prefeitura de ${prefeitura}` : 'Prefeitura municipal')}</b><small>Padrão ABRASF</small></div>
+        <div class="nfse-tit"><b>NFS-e</b><b>Nota Fiscal de Serviços Eletrônica</b></div>
+        <div class="nfse-mun abrasf-num"><span>Número</span><b>${e(n.numero)}</b></div>
+      </div>
+      <div class="nb">
+        ${cel('Data e hora da emissão', F.dataHora(n.emissao), { cls: 'ni' })}
+        ${cel('Competência', F.data(n.competencia), { cls: 'ni' })}
+        ${cel('Código de verificação', n.verificacao, { cls: 'ni nforte' })}
+        ${cel('RPS nº / série / emissão', n.rps ? [n.rps.numero, n.rps.serie, F.data(n.rps.emissao)].filter(Boolean).join(' / ') : '', { cls: 'ni' })}
+        ${n.substituida ? cel('NFS-e substituída', n.substituida, { cls: 'ni', span: 2 }) : ''}
+        ${n.situacao ? cel('Situação', n.situacao === 'Cancelada'
+          ? `CANCELADA${n.cancelamento.dh ? ` em ${F.dataHora(n.cancelamento.dh)}` : ''}${CANCEL_ABRASF[n.cancelamento.codigo] ? ` - ${CANCEL_ABRASF[n.cancelamento.codigo]}` : ''}`
+          : `SUBSTITUÍDA${n.substituidora ? ` pela NFS-e ${n.substituidora}` : ''}`, { cls: 'ni nforte', span: n.substituida ? 2 : 4 }) : ''}
+      </div>`;
+
+    const servico = bloco([
+      tit('Serviço prestado'), cel('Item da lista de serviços (LC 116)', n.servico.item), cel('CNAE', n.servico.cnae),
+      cel('Código de tributação municipal', n.servico.codMun),
+      cel('Local da prestação', munUf(n.servico.cMun)),
+      cel(n.servico.exigibilidade ? 'Exigibilidade do ISS' : 'Natureza da operação',
+        n.servico.exigibilidade ? EXIG_ISS[n.servico.exigibilidade] || n.servico.exigibilidade : NATUREZA_ABRASF[n.servico.natureza] || n.servico.natureza),
+      cel('Município de incidência', munUf(n.servico.incidencia)),
+      cel('Optante pelo Simples Nacional', n.simples === '1' ? 'SIM' : n.simples === '2' ? 'NÃO' : ''),
+      `<div class="nc ndesc" style="grid-column:span 4"><div class="nr">Discriminação dos serviços</div><div class="nv">${e(traco(n.servico.discriminacao))}</div></div>`,
+    ]);
+
+    const valores = bloco([
+      tit('Valores e ISS'), cel('Valor dos serviços', rs(val.servicos), { cls: 'nforte' }), cel('Deduções', rs(val.deducoes)),
+      cel('Desconto incondicionado', rs(val.descIncond)),
+      cel('Base de cálculo', rs(val.base)), cel('Alíquota', val.aliquota ? `${F.enxuto(val.aliquota, 2, 4)}%` : ''),
+      cel('Valor do ISS', rs(val.iss)), cel('ISS retido pelo tomador', val.retidoInformado ? (val.issRetido ? 'SIM' : 'NÃO') : ''),
+      cel('PIS', rs(val.pis)), cel('COFINS', rs(val.cofins)), cel('INSS', rs(val.inss)), cel('IR', rs(val.ir)),
+      cel('CSLL', rs(val.csll)), cel('Outras retenções', rs(val.outras)), cel('Desconto condicionado', rs(val.descCond)),
+      cel('Valor líquido da NFS-e', rs(val.liquido), { cls: 'nforte' }),
+    ]);
+
+    const outras = [n.outras, val.tributos ? `Valor aproximado dos tributos: R$ ${F.moeda0(val.tributos)}` : '',
+      val.credito && +val.credito ? `Valor do crédito: R$ ${F.moeda0(val.credito)}` : ''].filter(Boolean).join('\n');
+
+    const marca = n.situacao ? `<div class="marca-dagua marca-cancelada marca-xml">${n.situacao === 'Cancelada' ? 'CANCELADA' : 'SUBSTITUÍDA'}</div>` : '';
+    return `<div class="folha a4 danfse abrasf">${marca}
+      <div class="alerta-doc homolog">NFS-e municipal (padrão ABRASF): representação gerada pelo visualizador. O documento oficial para impressão é o da prefeitura emissora.</div>
+      <div class="nfse-pag">
+        ${cab}
+        ${pessoa('Prestador do serviço', n.prestador)}
+        ${n.tomador.nome || n.tomador.doc ? pessoa('Tomador do serviço', n.tomador) : `<div class="nb"><div class="nc nt nt-unico" style="grid-column:span 4">TOMADOR DO SERVIÇO NÃO IDENTIFICADO</div></div>`}
+        ${n.intermediario ? bloco([tit('Intermediário'), cel('CNPJ / CPF', F.doc(n.intermediario.doc)), cel('Nome / razão social', n.intermediario.nome, { span: 2 })]) : ''}
+        ${servico}
+        ${valores}
+        ${bloco([tit('Outras informações'), `<div class="nc ncompl" style="grid-column:span 4">${e(outras)}</div>`])}
+      </div>
+    </div>`;
+  }
 
   function danfse(xml, qr) {
     const inf = X.infNFSe(xml);

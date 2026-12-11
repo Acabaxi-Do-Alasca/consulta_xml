@@ -25,6 +25,16 @@ public class ValidadorTestes
         Assert.Equal(r.erros.Count == 0 ? "valido" : "invalido", r.situacao);
     }
 
+    [Theory]
+    [InlineData("nfse-abrasf-exemplo.xml")]
+    [InlineData("nfse-abrasf-lista-exemplo.xml")]
+    public void Nfse_abrasf_fica_sem_schema(string amostra)
+    {
+        // Cada prefeitura/provedor publica o próprio XSD ABRASF: o app não valida, e não pode acusar erro.
+        var r = Validador.Validar(Amostras.Texto(amostra));
+        Assert.Equal("semSchema", r.situacao);
+    }
+
     [Fact]
     public void Xml_que_nao_e_fiscal_fica_sem_schema()
     {
