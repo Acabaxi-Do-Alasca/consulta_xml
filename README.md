@@ -50,7 +50,9 @@ A NT 2025.002-RTC (v1.53, seção 9) ainda não define o leiaute oficial do DANF
   **PDFs** gera o DANFE/DACTE/resumo de evento de cada documento da lista filtrada numa pasta escolhida, com o mesmo nome do XML
   e as mesmas subpastas da origem (cerca de 8 por segundo). PDFs que já existem no destino são mantidos, então dá para
   cancelar e continuar depois. Pastas grandes: só os 100 primeiros XMLs são lidos ao abrir; **Carregar mais 100** e
-  **Carregar todos** leem o resto.
+  **Carregar todos** leem o resto. Com uma busca digitada, **Procurar "…" nos N não carregados** carrega só os XMLs que têm
+  o texto (até 5.000). Os cancelamentos e cartas de correção da pasta inteira são procurados em segundo plano e já aparecem
+  nas notas carregadas.
 - **Arquivos .zip** (Abrir, arrastar para a janela ou pela linha de comando): os XMLs de dentro do .zip abrem como uma pasta,
   numa aba com o nome do .zip (com eventos ligados às notas, Excel, PDFs e comparação). Se o .zip tiver um XML só, ele abre
   direto. Só os `.xml` são extraídos, para `%TEMP%\VisualizadorXml-zip` (apagado depois de 3 dias), com limites contra .zip

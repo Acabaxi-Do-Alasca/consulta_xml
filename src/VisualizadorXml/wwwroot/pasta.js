@@ -61,6 +61,7 @@ window.ListaPasta = (() => {
         <div class="pasta-vazia" hidden></div></div>
       <div class="pasta-mais" hidden>
         <span class="pasta-mais-texto"></span>
+        <button class="btn primario" data-buscar hidden></button>
         <button class="btn primario" data-mais="100">Carregar mais 100</button>
         <button class="btn" data-mais="todos">Carregar todos</button>
       </div>
@@ -87,6 +88,13 @@ window.ListaPasta = (() => {
         api.aviso('Disponível só no aplicativo.');
     });
     q('.pasta-mais').addEventListener('click', ev => {
+      if (ev.target.closest('[data-buscar]') && L.concluido && L.filtro.texto.trim()) {
+        L.concluido = false;
+        L.buscando = { texto: L.filtro.texto.trim(), arquivos: L.restantes };
+        rodape();
+        api.enviar({ tipo: 'pastaBuscar', id: L.id, texto: L.buscando.texto });
+        return;
+      }
       const b = ev.target.closest('[data-mais]');
       if (!b || !L.concluido) return;
       L.concluido = false; // trava os botões até o app responder
@@ -132,7 +140,9 @@ window.ListaPasta = (() => {
       });
       const vazia = q('.pasta-vazia');
       vazia.hidden = L.filtradas.length > 0 || (!L.concluido && !L.linhas.length);
-      vazia.textContent = L.linhas.length ? 'Nenhum documento com esses filtros.' : 'Nenhum XML nesta pasta.';
+      vazia.textContent = !L.linhas.length ? 'Nenhum XML nesta pasta.'
+        : L.restantes && L.filtro.texto.trim() ? 'Nenhum documento carregado com esses filtros. Use “Procurar” abaixo para buscar nos XMLs ainda não carregados.'
+        : 'Nenhum documento com esses filtros.';
       desenharVisiveis();
       rodape();
     }
@@ -161,6 +171,7 @@ window.ListaPasta = (() => {
       const alvo = L.alvo ?? L.total;
       q('.pasta-progresso').textContent = L.concluido
         ? (L.ms != null ? `lido em ${(L.ms / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s` : '')
+        : L.buscando ? `Procurando “${L.buscando.texto}” em ${n(L.buscando.arquivos)} XMLs…`
         : `Lendo… ${n(L.lidos)}${alvo != null ? ` de ${n(alvo)}` : ''}`;
 
       // Pasta grande: só os primeiros XMLs foram lidos; o resto, se a pessoa quiser.
@@ -176,6 +187,12 @@ window.ListaPasta = (() => {
         b100.textContent = L.restantes > 100 ? 'Carregar mais 100' : `Carregar os ${n(L.restantes)} restantes`;
         b100.nextElementSibling.hidden = L.restantes <= 100;
         b100.nextElementSibling.textContent = `Carregar todos (${n(L.restantes)})`;
+        // Com busca digitada: procurar nos não carregados em vez de carregar tudo.
+        const termo = L.filtro.texto.trim();
+        const bBuscar = mais.querySelector('[data-buscar]');
+        bBuscar.hidden = !termo;
+        bBuscar.textContent = `Procurar “${termo.length > 24 ? termo.slice(0, 24) + '…' : termo}” nos ${n(L.restantes)} não carregados`;
+        b100.classList.toggle('primario', !termo);
         mais.querySelectorAll('button').forEach(b => { b.disabled = !L.concluido; });
       }
     }

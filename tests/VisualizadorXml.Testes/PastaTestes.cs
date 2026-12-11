@@ -3,6 +3,27 @@ namespace VisualizadorXml.Testes;
 /// <summary>Resumo de cada XML na aba "Pasta" (tipo, número, situação…).</summary>
 public class PastaTestes
 {
+    [Theory]
+    [InlineData("TRANSPORTADORA exemplo", "cte-exemplo.xml")]       // vários termos, sem diferenciar maiúsculas
+    [InlineData("44.555.666/0001-77", "cte-exemplo.xml")]           // CNPJ com pontuação acha o CNPJ só com dígitos
+    [InlineData("cte-exemplo", "cte-exemplo.xml")]                  // nome do arquivo
+    public void Busca_nos_nao_carregados_acha_o_arquivo(string busca, string esperado)
+    {
+        using var tmp = new Amostras.PastaTemporaria("cte-exemplo.xml", "mdfe-exemplo.xml", "outro-xml.xml", "nfse-exemplo.xml");
+        var achados = Pasta.Buscar(Directory.GetFiles(tmp.Caminho), tmp.Caminho, busca, 100, CancellationToken.None);
+        Assert.Contains(achados, a => Path.GetFileName(a) == esperado);
+        Assert.DoesNotContain(achados, a => Path.GetFileName(a) == "outro-xml.xml");
+    }
+
+    [Fact]
+    public void Busca_sem_resultado_e_com_limite()
+    {
+        using var tmp = new Amostras.PastaTemporaria("cte-exemplo.xml", "mdfe-exemplo.xml", "nfse-exemplo.xml");
+        var arquivos = Directory.GetFiles(tmp.Caminho);
+        Assert.Empty(Pasta.Buscar(arquivos, tmp.Caminho, "palavra-que-nao-existe", 100, CancellationToken.None));
+        Assert.Single(Pasta.Buscar(arquivos, tmp.Caminho, "exemplo", 1, CancellationToken.None));
+    }
+
     [Fact]
     public void Procura_so_os_eventos_entre_os_nao_carregados()
     {

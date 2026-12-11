@@ -300,6 +300,11 @@ public partial class MainWindow : Window
                     if (m.TryGetProperty("id", out var idMais) && idMais.ValueKind == JsonValueKind.Number) LerMaisDaPasta(idMais.GetInt32(), quantos);
                     break;
 
+                case "pastaBuscar":
+                    if (m.TryGetProperty("id", out var idBusca) && idBusca.ValueKind == JsonValueKind.Number)
+                        BuscarNaPasta(idBusca.GetInt32(), Texto(m, "texto") ?? "");
+                    break;
+
                 case "cancelarPasta":
                     _leituraPasta?.Cancel();
                     _eventosPasta?.Cancel();
@@ -680,11 +685,43 @@ public partial class MainWindow : Window
         });
     }
 
+    /// <summary>
+    /// Busca da aba Pasta nos XMLs ainda não carregados: os que têm o texto são carregados (e aparecem na tabela já filtrada).
+    /// </summary>
+    private void BuscarNaPasta(int id, string texto)
+    {
+        if (_pendentesPasta is not { } p || p.id != id || p.arquivos.Count == 0 || string.IsNullOrWhiteSpace(texto)) return;
+        var candidatos = p.arquivos.ToList();
+        _leituraPasta?.Cancel();
+        var cancelar = _leituraPasta = new CancellationTokenSource();
+        Enviar(new { tipo = "pastaBuscando", id, arquivos = candidatos.Count });
+        Task.Run(() =>
+        {
+            var achados = Pasta.Buscar(candidatos, p.pasta, texto, Pasta.MaxAchadosBusca + 1, cancelar.Token);
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (cancelar.IsCancellationRequested || _pendentesPasta?.id != id) return;
+                var limitado = achados.Count > Pasta.MaxAchadosBusca;
+                if (limitado) achados.RemoveAt(achados.Count - 1);
+                Enviar(new { tipo = "pastaBuscaFim", id, texto, achados = achados.Count, limitado });
+                if (achados.Count > 0) LerDaPasta(id, achados);
+                else Enviar(new { tipo = "pastaFim", id, restantes = p.arquivos.Count });
+            });
+        });
+    }
+
     private void LerMaisDaPasta(int id, int quantos)
     {
         if (_pendentesPasta is not { } p || p.id != id || p.arquivos.Count == 0) return;
-        var agora = p.arquivos.Take(quantos).ToList();
-        p.arquivos.RemoveRange(0, agora.Count);
+        LerDaPasta(id, p.arquivos.Take(quantos).ToList());
+    }
+
+    /// <summary>Lê estes arquivos pendentes da pasta (tirando-os da fila) e manda as linhas para a página.</summary>
+    private void LerDaPasta(int id, List<string> agora)
+    {
+        if (_pendentesPasta is not { } p || p.id != id) return;
+        var tirar = new HashSet<string>(agora, StringComparer.OrdinalIgnoreCase);
+        p.arquivos.RemoveAll(tirar.Contains);
         var restantes = p.arquivos.Count;
         _leituraPasta?.Cancel();
         var cancelar = _leituraPasta = new CancellationTokenSource();

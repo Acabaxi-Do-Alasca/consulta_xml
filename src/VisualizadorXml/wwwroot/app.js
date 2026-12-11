@@ -93,6 +93,16 @@
         if (aba) { Object.assign(aba.lista.eventosExtras, { estado: 'pronto', achados: m.eventos }); aba.lista.desenhar(); }
         break;
       }
+      case 'pastaBuscaFim': {
+        const aba = abaDaLeitura(m.id);
+        if (!aba) break;
+        aba.lista.buscando = null;
+        if (!m.achados) aviso(`Nenhum dos XMLs não carregados tem “${m.texto}”.`);
+        else aviso(`${m.achados.toLocaleString('pt-BR')} XML${m.achados === 1 ? '' : 's'} com “${m.texto}” ${m.achados === 1 ? 'foi carregado' : 'foram carregados'}`
+          + (m.limitado ? ' (só os primeiros; refine a busca para ver o resto).' : '.'));
+        aba.lista.desenhar();
+        break;
+      }
       case 'pastaLendo': {
         const aba = abaDaLeitura(m.id);
         if (aba) { Object.assign(aba.lista, { concluido: false, alvo: aba.lista.linhas.length + m.quantos }); aba.lista.desenhar(); }

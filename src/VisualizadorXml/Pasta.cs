@@ -102,6 +102,42 @@ internal static class Pasta
         return total;
     }
 
+    public const int MaxAchadosBusca = 5_000;
+
+    /// <summary>
+    /// Arquivos cujo texto (ou nome) tem todos os termos da busca, como na busca da aba Pasta: sem diferenciar
+    /// maiúsculas, e termo com pontuação de CNPJ/CPF/chave também casa só pelos dígitos. Pode trazer alguns a mais
+    /// (o termo pode estar em outro campo); a página filtra de novo.
+    /// </summary>
+    public static List<string> Buscar(IReadOnlyList<string> arquivos, string raiz, string texto, int max, CancellationToken cancelar)
+    {
+        var termos = texto.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(t => (t, digitos: new string(t.Where(char.IsAsciiDigit).ToArray()),
+                          pontuado: t.IndexOfAny(['.', '-', '/']) >= 0))
+            .ToList();
+        var achados = new System.Collections.Concurrent.ConcurrentBag<(int i, string arq)>();
+        try
+        {
+            Parallel.For(0, arquivos.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount), CancellationToken = cancelar }, (i, estado) =>
+            {
+                if (achados.Count >= max) { estado.Stop(); return; }
+                var arq = arquivos[i];
+                try
+                {
+                    if (new FileInfo(arq).Length > MaxTamanho) return;
+                    var conteudo = File.ReadAllText(arq);
+                    var rel = Path.GetRelativePath(raiz, arq);
+                    if (termos.All(t => conteudo.Contains(t.t, StringComparison.OrdinalIgnoreCase) || rel.Contains(t.t, StringComparison.OrdinalIgnoreCase)
+                                        || (t.pontuado && t.digitos.Length >= 3 && conteudo.Contains(t.digitos, StringComparison.Ordinal))))
+                        achados.Add((i, arq));
+                }
+                catch { /* em uso ou ilegível: ignora */ }
+            });
+        }
+        catch (OperationCanceledException) { }
+        return [.. achados.OrderBy(a => a.i).Select(a => a.arq).Take(max)];
+    }
+
     public static Linha Resumir(string arquivo, string raiz)
     {
         var rel = Path.GetRelativePath(raiz, arquivo);
