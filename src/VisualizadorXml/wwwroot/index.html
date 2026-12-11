@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Visualizador XML Fiscal</title>
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="documentos.css">
+</head>
+<body>
+  <header id="barra">
+    <div class="marca" aria-hidden="true" title="Visualizador XML Fiscal">&lt;/&gt;</div>
+    <div id="abas" role="tablist"></div>
+    <button class="btn-nova" id="btnAbrir" title="Abrir XML (Ctrl+O)">+</button>
+    <div class="arrastar"></div>
+    <div class="menu-caixa">
+      <button class="btn-janela" id="btnMenu" title="Mais opções" aria-haspopup="menu">&#xE712;</button>
+      <div id="menu" role="menu" hidden>
+        <button role="menuitem" id="mnAbrir">Abrir XML…<kbd>Ctrl+O</kbd></button>
+        <button role="menuitem" id="mnAbrirPasta">Abrir pasta como lista…<kbd>Ctrl+Shift+O</kbd></button>
+        <button role="menuitem" id="btnPadrao">Tornar padrão para arquivos .xml</button>
+        <button role="menuitem" id="mnNovidades">Novidades da versão</button>
+        <div class="menu-sep"></div>
+        <div class="menu-info" id="menuVersao">Visualizador XML Fiscal</div>
+      </div>
+    </div>
+    <div class="controles-janela" id="controlesJanela">
+      <button class="btn-janela" id="btnMinimizar" title="Minimizar">&#xE921;</button>
+      <button class="btn-janela" id="btnMaximizar" title="Maximizar">&#xE922;</button>
+      <button class="btn-janela fechar-janela" id="btnFecharJanela" title="Fechar">&#xE8BB;</button>
+    </div>
+  </header>
+
+  <div id="ferramentas" hidden>
+    <div class="alternador" role="tablist" title="Alternar visualização (Ctrl+E)">
+      <button id="btnModoDoc" data-modo="doc">DANFE</button>
+      <button id="btnModoXml" data-modo="xml">XML</button>
+    </div>
+    <span class="dica"><kbd>Ctrl</kbd>+<kbd>E</kbd> alterna</span>
+    <span id="resumo"></span>
+    <button class="selo-schema" id="btnEventos" hidden></button>
+    <button class="selo-schema" id="btnSchema" hidden></button>
+    <div class="selo-caixa">
+      <button class="selo-schema" id="btnAssinatura" hidden></button>
+      <div id="painelAssinatura" hidden></div>
+    </div>
+    <span id="acoesXml" class="grupo">
+      <button class="btn" id="btnExpandir" title="Expandir todos os grupos">Expandir</button>
+      <button class="btn" id="btnRecolher" title="Recolher os grupos">Recolher</button>
+      <label class="chk" title="Mostrar o arquivo exatamente como está, sem a árvore"><input type="checkbox" id="chkBruto"> Original</label>
+    </span>
+    <span id="acoesEdicao" class="grupo">
+      <button class="btn" id="btnEditar" title="Editar o XML">Editar</button>
+      <button class="btn" id="btnFormatar" title="Quebrar em linhas para ler e editar. Em NF-e/NFC-e/CT-e, ao salvar o XML volta a ficar compacto (a SEFAZ não aceita espaços entre as tags).">Formatar</button>
+      <button class="btn" id="btnDescartar" title="Descartar as alterações">Descartar</button>
+      <button class="btn primario" id="btnSalvarXml" title="Salvar (Ctrl+S)">Salvar</button>
+      <button class="btn" id="btnSalvarComo" title="Salvar XML como… (Ctrl+Shift+S)">Salvar como…</button>
+    </span>
+    <span class="zoom" role="group" aria-label="Zoom">
+      <button class="btn-zoom" id="btnZoomMenos" title="Diminuir zoom (Ctrl + -)">−</button>
+      <button class="btn-zoom valor" id="btnZoomValor" title="Clique para ajustar à janela (Ctrl+0)">100%</button>
+      <button class="btn-zoom" id="btnZoomMais" title="Aumentar zoom (Ctrl + +)">+</button>
+    </span>
+    <span class="grupo">
+      <button class="btn" id="btnCopiarChave" title="Copiar chave de acesso">Copiar chave</button>
+      <button class="btn" id="btnCopiar" title="Copiar o XML">Copiar XML</button>
+      <span class="selo-caixa">
+        <button class="btn" id="btnComparar" title="Comparar este XML com outro aberto, campo a campo">Comparar…</button>
+        <div id="painelComparar" hidden></div>
+      </span>
+      <button class="btn" id="btnImprimir" title="Imprimir (Ctrl+P)">Imprimir</button>
+      <button class="btn primario" id="btnPdf" title="Salvar PDF (Ctrl+S)">Salvar PDF</button>
+    </span>
+  </div>
+
+  <main id="conteudo">
+    <div id="vazio">
+      <div class="vazio-caixa">
+        <div class="vazio-icone" aria-hidden="true">&lt;/&gt;</div>
+        <h1>Visualizador XML Fiscal</h1>
+        <p>Arraste um ou mais XMLs para cá, ou</p>
+        <div class="vazio-botoes">
+          <button class="btn primario grande" id="btnAbrirVazio">Abrir XML</button>
+          <button class="btn grande" id="btnAbrirPastaVazio" title="Lista todos os XMLs de uma pasta numa tabela (Ctrl+Shift+O)">Abrir pasta</button>
+        </div>
+        <p class="sutil">NF-e e NFC-e abrem como DANFE, CT-e como DACTE, e eventos (cancelamento, carta de correção) com um resumo.
+          Qualquer outro XML abre como texto. Use <kbd>Ctrl</kbd>+<kbd>E</kbd> para alternar entre o documento e o XML.</p>
+        <p class="sutil">Para abrir XMLs com dois cliques, use
+          <a href="#" id="lnkPadrao">Tornar padrão para arquivos .xml</a>.</p>
+        <p class="sutil versao" id="versao"></p>
+      </div>
+    </div>
+  </main>
+
+  <section id="painelSchema" hidden>
+    <header>
+      <strong id="tituloSchema">Erros de schema</strong>
+      <span class="sutil" id="descSchema"></span>
+      <span class="sutil dica-schema">Clique num erro para ir até ele no XML.</span>
+      <button class="x" id="btnFecharSchema" title="Fechar">×</button>
+    </header>
+    <ol id="listaSchema"></ol>
+  </section>
+
+  <div id="lote" hidden>
+    <div class="lote-caixa" role="dialog" aria-modal="true" aria-labelledby="loteTitulo">
+      <strong id="loteTitulo">Gerando PDFs…</strong>
+      <div class="lote-trilho"><div id="loteBarra"></div></div>
+      <div id="loteAtual" class="sutil"></div>
+      <button class="btn" id="loteCancelar">Cancelar</button>
+    </div>
+  </div>
+
+  <div id="soltar" hidden><div>Solte os XMLs para abrir</div></div>
+  <div id="novidades" hidden>
+    <div class="nov-caixa" role="dialog" aria-modal="true" aria-labelledby="novTitulo">
+      <div class="nov-topo">
+        <div class="nov-selo">Versão 1.3</div>
+        <h2 id="novTitulo">Chegou uma versão nova!</h2>
+        <p>O Visualizador ficou mais esperto. Veja o que mudou:</p>
+      </div>
+      <ul class="nov-lista">
+        <li>
+          <span class="nov-ico">🧾</span>
+          <div><b>NFS-e e MDF-e com cara de documento</b>
+            A NFS-e nacional agora abre como DANFSe e o MDF-e como DAMDFE, prontos para imprimir ou salvar em PDF.</div>
+        </li>
+        <li>
+          <span class="nov-ico">🆕</span>
+          <div><b>DANFE da reforma tributária</b>
+            Notas com IBS, CBS e Imposto Seletivo já saem no novo leiaute oficial, com os tributos item a item.</div>
+        </li>
+        <li>
+          <span class="nov-ico">✅</span>
+          <div><b>Conferência automática</b>
+            Ao abrir um XML, o app avisa se ele está fora do padrão da SEFAZ e se a assinatura digital confere.</div>
+        </li>
+        <li>
+          <span class="nov-ico">🚫</span>
+          <div><b>Nota cancelada não passa despercebida</b>
+            Se o cancelamento ou a carta de correção estiver na mesma pasta, a nota já abre com o aviso.</div>
+        </li>
+        <li>
+          <span class="nov-ico">📁</span>
+          <div><b>Uma pasta inteira de uma vez</b>
+            Abra uma pasta como lista, filtre, exporte para o Excel ou gere o PDF de todas as notas num clique.</div>
+        </li>
+        <li>
+          <span class="nov-ico">⚖️</span>
+          <div><b>Comparar dois XMLs</b>
+            Com duas notas abertas, use “Comparar…” e veja na hora o que mudou de uma para a outra.</div>
+        </li>
+      </ul>
+      <div class="nov-rodape">
+        <span>Para ver esta lista de novo: menu <b>⋯</b> › Novidades da versão.</span>
+        <button class="btn primario" id="novOk">Vamos lá!</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="avisos" aria-live="polite"></div>
+
+  <script src="code128.js"></script>
+  <script src="municipios.js"></script>
+  <script src="documentos.js"></script>
+  <script src="xmlview.js"></script>
+  <script src="pasta.js"></script>
+  <script src="comparar.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

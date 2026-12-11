@@ -1,0 +1,13 @@
+bin/
+obj/
+publicar/
+publicar-store/
+publicar.zip
+*.user
+.vs/
+TestResults/
+# certificados e chaves nunca vão para o repositório
+*.cer
+*.pfx
+*.p12
+.claude/settings.local.json

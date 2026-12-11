@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- XML qualquer, que nao e documento fiscal: abre so na visualizacao XML -->
+<configuracao versao="2">
+  <servidor endereco="localhost" porta="8080"/>
+  <usuarios>
+    <usuario id="1" ativo="sim">Joao da Silva</usuario>
+    <usuario id="2" ativo="nao">Maria Conceicao</usuario>
+  </usuarios>
+  <observacao><![CDATA[Texto com <tags> dentro de CDATA]]></observacao>
+</configuracao>

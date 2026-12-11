@@ -1,0 +1,4 @@
+# Mantém os arquivos como estão (LF); XMLs assinados não podem ter o fim de linha alterado.
+* text=auto eol=lf
+*.xml -text
+*.cmd text eol=crlf

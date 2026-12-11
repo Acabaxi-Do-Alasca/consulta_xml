@@ -1,0 +1,9 @@
+<!-- Só serve para baixar o makeappx/signtool (SDK do Windows) pelo NuGet: dotnet restore nesta pasta. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.*" />
+  </ItemGroup>
+</Project>
