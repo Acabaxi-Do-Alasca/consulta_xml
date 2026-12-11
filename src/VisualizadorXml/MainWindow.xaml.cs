@@ -752,19 +752,35 @@ public partial class MainWindow : Window
         };
         if (PastaSugerida(Texto(m, "pasta")) is { } pasta && Directory.Exists(pasta)) dlg.InitialDirectory = pasta;
         if (dlg.ShowDialog(this) != true) return;
-        try
+        var destino = dlg.FileName;
+
+        // Lê tudo da mensagem agora (ela não vale depois deste método) e monta a planilha fora da interface.
+        var colunas = m.GetProperty("colunas").EnumerateArray()
+            .Select(c => new Planilha.Coluna(Texto(c, "titulo") ?? "", Texto(c, "tipo") ?? "texto",
+                c.TryGetProperty("largura", out var l) && l.TryGetDouble(out var d) ? d : 14)).ToList();
+        var linhas = m.GetProperty("linhas").EnumerateArray().Select(l => l.EnumerateArray().Select(v => (object?)v.Clone()).ToArray()).ToList();
+        // NF-e/NFC-e da lista: os itens vão para a aba "Itens" (só arquivos que a leitura da pasta listou).
+        var notas = m.TryGetProperty("itens", out var it) && it.ValueKind == JsonValueKind.Array
+            ? it.EnumerateArray().Select(x => (arquivo: Texto(x, "arquivo") ?? "", situacao: Texto(x, "situacao")))
+                .Where(x => _arquivosListados.Contains(x.arquivo)).ToList()
+            : [];
+        if (notas.Count > 50) Enviar(new { tipo = "aviso", texto = $"Montando a planilha com os itens de {notas.Count:N0} notas…" });
+
+        Task.Run(() =>
         {
-            var colunas = m.GetProperty("colunas").EnumerateArray()
-                .Select(c => new Planilha.Coluna(Texto(c, "titulo") ?? "", Texto(c, "tipo") ?? "texto",
-                    c.TryGetProperty("largura", out var l) && l.TryGetDouble(out var d) ? d : 14)).ToList();
-            var linhas = m.GetProperty("linhas").EnumerateArray().Select(l => l.EnumerateArray().ToArray());
-            Planilha.Gravar(dlg.FileName, "Documentos", colunas, linhas);
-            Enviar(new { tipo = "planilhaSalva", caminho = dlg.FileName, nome = Path.GetFileName(dlg.FileName) });
-        }
-        catch (Exception ex)
-        {
-            Enviar(new { tipo = "erro", texto = $"Não foi possível gravar a planilha: {ex.Message}. Se ela estiver aberta no Excel, feche e tente de novo." });
-        }
+            try
+            {
+                var abas = new List<Planilha.Aba> { new("Documentos", colunas, linhas) };
+                var itens = notas.SelectMany(n => ItensNota.Ler(n.arquivo, n.situacao)).ToList();
+                if (itens.Count > 0) abas.Add(new("Itens", ItensNota.Colunas, itens));
+                Planilha.Gravar(destino, abas);
+                Dispatcher.InvokeAsync(() => Enviar(new { tipo = "planilhaSalva", caminho = destino, nome = Path.GetFileName(destino), itens = itens.Count }));
+            }
+            catch (Exception ex)
+            {
+                Dispatcher.InvokeAsync(() => Enviar(new { tipo = "erro", texto = $"Não foi possível gravar a planilha: {ex.Message}. Se ela estiver aberta no Excel, feche e tente de novo." }));
+            }
+        });
     }
 
     // ---------------- PDFs em lote ----------------

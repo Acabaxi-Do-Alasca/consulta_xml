@@ -133,8 +133,9 @@
       case 'loteRender': Lote.montar(m.documento, m.marca); break;
       case 'loteProgresso': Lote.progresso(m); break;
       case 'loteFim': Lote.fim(m); break;
+      case 'aviso': aviso(m.texto); break;
       case 'planilhaSalva':
-        aviso(`Planilha salva: ${m.nome}`, 'ok', [
+        aviso(`Planilha salva: ${m.nome}` + (m.itens ? ` (com a aba Itens: ${m.itens.toLocaleString('pt-BR')} itens)` : ''), 'ok', [
           { rotulo: 'Abrir', acao: () => enviar({ tipo: 'abrirExterno', caminho: m.caminho }) },
           { rotulo: 'Mostrar na pasta', acao: () => enviar({ tipo: 'mostrarNaPasta', caminho: m.caminho }) },
         ]);

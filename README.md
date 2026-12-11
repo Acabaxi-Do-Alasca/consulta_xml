@@ -47,6 +47,9 @@ A NT 2025.002-RTC (v1.53, seção 9) ainda não define o leiaute oficial do DANF
   cabeçalho e o total das autorizadas no rodapé. Eventos da pasta são ligados às notas: com o cancelamento presente, a nota
   aparece como **Cancelada** (e sai do total); cartas de correção aparecem como "N CC-e". Duplo clique ou Enter abre o documento.
   **Excel** exporta a lista filtrada, na ordem da tela, para .xlsx (datas e valores como números, cabeçalho congelado e com filtro).
+  Com NF-e/NFC-e na lista, a planilha ganha a aba **Itens**: uma linha por produto, com número, emissão, emitente,
+  destinatário e situação da nota, código, descrição, NCM, CEST, CFOP, quantidade, valores, e ICMS/ST/FCP, IPI, PIS,
+  COFINS, IBS/CBS/IS e tributos aproximados de cada item.
   **PDFs** gera o DANFE/DACTE/resumo de evento de cada documento da lista filtrada numa pasta escolhida, com o mesmo nome do XML
   e as mesmas subpastas da origem (cerca de 8 por segundo). PDFs que já existem no destino são mantidos, então dá para
   cancelar e continuar depois. Pastas grandes: só os 100 primeiros XMLs são lidos ao abrir; **Carregar mais 100** e

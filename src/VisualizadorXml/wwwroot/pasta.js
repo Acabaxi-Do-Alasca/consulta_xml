@@ -52,7 +52,7 @@ window.ListaPasta = (() => {
         <label class="chk" title="Incluir os XMLs das subpastas"><input type="checkbox" class="pasta-sub"> Subpastas</label>
         <button class="btn pasta-recarregar" title="Ler a pasta de novo">↻</button>
         <button class="btn pasta-pdfs" title="Gerar o PDF (DANFE/DACTE/DAMDFE/DANFSe) de cada documento da lista filtrada">PDFs</button>
-        <button class="btn primario pasta-excel" title="Exportar a lista filtrada para Excel">Excel</button>
+        <button class="btn primario pasta-excel" title="Exportar a lista filtrada para Excel (com uma aba Itens: os produtos de cada NF-e/NFC-e)">Excel</button>
       </div>
       <div class="pasta-cab" style="grid-template-columns:${GRADE}">
         ${COLUNAS.map(c => `<button data-col="${c.id}" class="${c.num ? 'num' : ''}">${c.titulo}<span class="seta"></span></button>`).join('')}
@@ -372,7 +372,10 @@ window.ListaPasta = (() => {
       ].map(v => (v === undefined || v === '' ? null : v));
     });
     const nome = `${L.nome}.xlsx`.replace(/[\\/:*?"<>|]/g, '_');
-    if (!api.enviar({ tipo: 'exportarPlanilha', nome, pasta: L.pasta, colunas, linhas })) api.aviso('Disponível só no aplicativo.');
+    // NF-e/NFC-e da lista filtrada: o app lê os itens de cada uma para a aba "Itens".
+    const itens = L.filtradas.filter(l => !l.evento && (l.tipo === 'NF-e' || l.tipo === 'NFC-e'))
+      .map(l => ({ arquivo: l.arquivo, situacao: situacaoEfetiva(L, l) || null }));
+    if (!api.enviar({ tipo: 'exportarPlanilha', nome, pasta: L.pasta, colunas, linhas, itens })) api.aviso('Disponível só no aplicativo.');
   }
 
   return { criar, adicionar, adicionarEventosExtras };
