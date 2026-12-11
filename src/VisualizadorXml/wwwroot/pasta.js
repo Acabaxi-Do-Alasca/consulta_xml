@@ -30,6 +30,8 @@ window.ListaPasta = (() => {
     const L = aba.lista;
     Object.assign(L, {
       linhas: [], porChave: new Map(), filtradas: [], sel: -1, lidos: 0, total: null, alvo: null, restantes: 0, concluido: false,
+      // Eventos achados entre os XMLs ainda não carregados (ligados às notas, mas não aparecem como linhas).
+      extras: new Map(), carregados: new Set(), eventosExtras: null,
       filtro: { texto: '', tipo: '', situacao: '', de: '', ate: '' }, ordem: { col: 'emissao', dir: 1 },
     });
 
@@ -165,8 +167,11 @@ window.ListaPasta = (() => {
       const mais = q('.pasta-mais');
       mais.hidden = !L.restantes;
       if (L.restantes) {
+        const ev = L.eventosExtras;
+        const sobreEventos = ev?.estado === 'procurando' ? 'Procurando cancelamentos e cartas de correção nos outros XMLs… '
+          : ev?.estado === 'pronto' ? 'Cancelamentos e cartas de correção da pasta inteira já aparecem nas notas. ' : '';
         q('.pasta-mais-texto').innerHTML = `Mostrando <b>${n(L.lidos)}</b> de <b>${n(L.lidos + L.restantes)}</b> XMLs desta pasta. `
-          + '<span class="sutil">Busca, filtros, totais, Excel e PDFs valem só para os já carregados.</span>';
+          + `<span class="sutil">${sobreEventos}Busca, filtros, totais, Excel e PDFs valem só para os já carregados.</span>`;
         const b100 = mais.querySelector('[data-mais="100"]');
         b100.textContent = L.restantes > 100 ? 'Carregar mais 100' : `Carregar os ${n(L.restantes)} restantes`;
         b100.nextElementSibling.hidden = L.restantes <= 100;
@@ -185,21 +190,36 @@ window.ListaPasta = (() => {
     const L = aba.lista;
     for (const l of linhas) {
       L.linhas.push(l);
+      L.carregados.add(l.arquivo);
       // A mesma nota pode estar em mais de um arquivo (cópias): guarda todas.
       if (l.chave && !l.evento) { if (!L.porChave.has(l.chave)) L.porChave.set(l.chave, []); L.porChave.get(l.chave).push(l); }
     }
-    // Eventos ligados às notas da pasta (cancelamento, CC-e). Refeito a cada lote: o evento pode chegar antes da nota.
-    for (const l of L.linhas) if (l.eventos) l.eventos = null;
-    for (const l of L.linhas) {
-      if (!l.evento?.chave) continue;
-      const notas = L.porChave.get(l.evento.chave) || [];
-      l.notaLigada = notas[0] || null;
-      for (const nota of notas) (nota.eventos ||= []).push(l.evento);
-      l._busca = l._digitos = null;
-    }
+    religar(L);
     L.lidos = L.linhas.length;
     filtrar(L);
     L.desenhar();
+  }
+
+  function adicionarEventosExtras(aba, linhas) {
+    const L = aba.lista;
+    for (const l of linhas) if (!L.carregados.has(l.arquivo)) L.extras.set(l.arquivo, l);
+    religar(L);
+    filtrar(L);
+    L.desenhar();
+  }
+
+  // Eventos ligados às notas da pasta (cancelamento, CC-e). Refeito a cada lote: o evento pode chegar antes da nota.
+  // Conta os eventos carregados (linhas) e os achados entre os não carregados (extras), sem repetir o mesmo arquivo.
+  function religar(L) {
+    for (const l of L.linhas) if (l.eventos) l.eventos = null;
+    const extras = [...L.extras.values()].filter(x => !L.carregados.has(x.arquivo));
+    for (const l of [...L.linhas, ...extras]) {
+      if (!l.evento?.chave) continue;
+      const notas = L.porChave.get(l.evento.chave) || [];
+      l.notaLigada = notas[0] || null;
+      for (const nota of notas) { (nota.eventos ||= []).push(l.evento); nota._busca = nota._digitos = null; }
+      l._busca = l._digitos = null;
+    }
   }
 
   // No MDF-e, o evento 110112 é o encerramento (na NFC-e é cancelamento por substituição).
@@ -338,5 +358,5 @@ window.ListaPasta = (() => {
     if (!api.enviar({ tipo: 'exportarPlanilha', nome, pasta: L.pasta, colunas, linhas })) api.aviso('Disponível só no aplicativo.');
   }
 
-  return { criar, adicionar };
+  return { criar, adicionar, adicionarEventosExtras };
 })();

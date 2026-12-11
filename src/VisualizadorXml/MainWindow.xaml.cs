@@ -302,6 +302,7 @@ public partial class MainWindow : Window
 
                 case "cancelarPasta":
                     _leituraPasta?.Cancel();
+                    _eventosPasta?.Cancel();
                     break;
 
                 case "abrirDaLista":
@@ -622,6 +623,7 @@ public partial class MainWindow : Window
     private void AbrirPasta(string pasta, bool subpastas)
     {
         _leituraPasta?.Cancel();
+        _eventosPasta?.Cancel();
         _pendentesPasta = null;
         var cancelar = _leituraPasta = new CancellationTokenSource();
         var id = ++_seqPasta;
@@ -649,7 +651,31 @@ public partial class MainWindow : Window
                 foreach (var a in arquivos) _arquivosListados.Add(a);
                 _pendentesPasta = (id, pasta, arquivos, limitado);
                 Enviar(new { tipo = "pastaTotal", id, total = arquivos.Count });
+                var naoCarregados = arquivos.Skip(Pasta.PrimeiroLote).ToList();
                 LerMaisDaPasta(id, Pasta.PrimeiroLote);
+                if (naoCarregados.Count > 0) ProcurarEventosDaPasta(id, pasta, naoCarregados);
+            });
+        });
+    }
+
+    private CancellationTokenSource? _eventosPasta;
+
+    /// <summary>Eventos entre os XMLs não carregados: a página os liga às notas sem mostrá-los como linhas.</summary>
+    private void ProcurarEventosDaPasta(int id, string pasta, List<string> arquivos)
+    {
+        _eventosPasta?.Cancel();
+        var cancelar = _eventosPasta = new CancellationTokenSource();
+        Enviar(new { tipo = "pastaEventosInicio", id, arquivos = arquivos.Count });
+        Task.Run(() =>
+        {
+            var inicio = Environment.TickCount64;
+            var n = Pasta.ProcurarEventos(arquivos, pasta,
+                lote => Dispatcher.InvokeAsync(() => { if (!cancelar.IsCancellationRequested) Enviar(new { tipo = "pastaEventosLote", id, linhas = lote }); }),
+                cancelar.Token);
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (cancelar.IsCancellationRequested) return;
+                Enviar(new { tipo = "pastaEventosFim", id, eventos = n, ms = Environment.TickCount64 - inicio });
             });
         });
     }

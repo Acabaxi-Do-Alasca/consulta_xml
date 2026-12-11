@@ -3,6 +3,23 @@ namespace VisualizadorXml.Testes;
 /// <summary>Resumo de cada XML na aba "Pasta" (tipo, número, situação…).</summary>
 public class PastaTestes
 {
+    [Fact]
+    public void Procura_so_os_eventos_entre_os_nao_carregados()
+    {
+        using var tmp = new Amostras.PastaTemporaria("nfe-exemplo.xml", "cte-exemplo.xml", "outro-xml.xml",
+            "evento-cancelamento.xml", "nfse-evento-cancelamento.xml");
+        var arquivos = Directory.GetFiles(tmp.Caminho);
+        var achados = new List<Pasta.Linha>();
+
+        var n = Pasta.ProcurarEventos(arquivos, tmp.Caminho, lote => { lock (achados) achados.AddRange(lote); }, CancellationToken.None);
+
+        Assert.Equal(2, n);
+        Assert.Equal(2, achados.Count);
+        Assert.All(achados, l => Assert.NotNull(l.evento?.chave));
+        Assert.Contains(achados, l => l.evento!.tp == "110111");
+        Assert.Contains(achados, l => l.evento!.tp == "101101");
+    }
+
     [Theory]
     [InlineData("nfe-exemplo.xml", "NF-e", "1234")]
     [InlineData("nfe-reforma-exemplo.xml", "NF-e", "1234")]

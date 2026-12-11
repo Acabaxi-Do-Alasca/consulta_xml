@@ -78,6 +78,21 @@
         if (aba) { aba.lista.total = m.total; aba.lista.desenhar(); }
         break;
       }
+      case 'pastaEventosInicio': {
+        const aba = abaDaLeitura(m.id);
+        if (aba) { aba.lista.eventosExtras = { estado: 'procurando', arquivos: m.arquivos }; aba.lista.desenhar(); }
+        break;
+      }
+      case 'pastaEventosLote': {
+        const aba = abaDaLeitura(m.id);
+        if (aba) ListaPasta.adicionarEventosExtras(aba, m.linhas);
+        break;
+      }
+      case 'pastaEventosFim': {
+        const aba = abaDaLeitura(m.id);
+        if (aba) { Object.assign(aba.lista.eventosExtras, { estado: 'pronto', achados: m.eventos }); aba.lista.desenhar(); }
+        break;
+      }
       case 'pastaLendo': {
         const aba = abaDaLeitura(m.id);
         if (aba) { Object.assign(aba.lista, { concluido: false, alvo: aba.lista.linhas.length + m.quantos }); aba.lista.desenhar(); }

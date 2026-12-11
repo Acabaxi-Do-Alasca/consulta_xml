@@ -65,6 +65,43 @@ internal static class Pasta
         produtor.Wait();
     }
 
+    /// <summary>
+    /// Só os eventos (cancelamento, CC-e, encerramento…) entre os arquivos ainda não carregados na aba Pasta, para a nota
+    /// carregada já mostrar a situação certa. Lê o texto e só interpreta o que parece evento: bem mais rápido que ler tudo.
+    /// </summary>
+    public static int ProcurarEventos(IReadOnlyList<string> arquivos, string raiz, Action<List<Linha>> lote, CancellationToken cancelar)
+    {
+        var achados = new List<Linha>();
+        var total = 0;
+        var ultimo = Environment.TickCount64;
+        void Entregar()
+        {
+            List<Linha> agora;
+            lock (achados) { if (achados.Count == 0) return; agora = [.. achados]; achados.Clear(); }
+            lote(agora);
+        }
+        try
+        {
+            Parallel.ForEach(arquivos, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount), CancellationToken = cancelar }, arq =>
+            {
+                try
+                {
+                    if (new FileInfo(arq).Length > 2 * 1024 * 1024) return;   // evento é pequeno
+                    var texto = File.ReadAllText(arq);
+                    if (!texto.Contains("infEvento", StringComparison.Ordinal) && !texto.Contains("infPedReg", StringComparison.Ordinal)) return;
+                    var l = Resumir(arq, raiz);
+                    if (l.evento?.chave == null) return;
+                    lock (achados) { achados.Add(l); total++; }
+                }
+                catch { /* em uso ou ilegível: ignora */ }
+                if (Environment.TickCount64 - Interlocked.Read(ref ultimo) > 400) { Interlocked.Exchange(ref ultimo, Environment.TickCount64); Entregar(); }
+            });
+        }
+        catch (OperationCanceledException) { }
+        Entregar();
+        return total;
+    }
+
     public static Linha Resumir(string arquivo, string raiz)
     {
         var rel = Path.GetRelativePath(raiz, arquivo);
