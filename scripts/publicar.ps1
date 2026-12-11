@@ -9,13 +9,14 @@
 # vez que abria depois de cada instalação/atualização, o que deixava essa abertura bem mais lenta.
 # ReadyToRun deixa o código já compilado para a máquina, o que também acelera a abertura.
 #
-# Atualização automática: .\publicar.ps1 -PastaRede \\servidor\compartilhado\VisualizadorXml
-#   grava o caminho em app\atualizacao.txt (quem instalar este pacote passa a procurar versões novas lá)
-#   e copia o pacote para a pasta de rede. Ao abrir, o app compara a versão de <pasta>\app\VisualizadorXml.exe
-#   com a sua e oferece "Atualizar agora".
+# Atualização automática (gravada em app\atualizacao.txt; quem instalar este pacote passa a procurar versões novas):
+#   padrão: nos Releases do GitHub (Acabaxi-Do-Alasca/consulta_xml). Com -Release, este script também cria o
+#     Release v<versão> com o .zip e o .zip.sha256 (precisa do gh logado numa conta com acesso ao repositório e
+#     do código já enviado com git push). Ao abrir, o app vê o último Release e oferece "Atualizar agora".
+#   -PastaRede \\servidor\compartilhado\VisualizadorXml: usa a pasta de rede no lugar do GitHub e copia o pacote para lá.
 #
 # Antes de publicar, roda os testes (tests\VisualizadorXml.Testes); -SemTestes pula essa etapa.
-param([string]$PastaRede, [switch]$SemTestes)
+param([string]$PastaRede, [switch]$Release, [switch]$SemTestes)
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path $PSScriptRoot -Parent
 $saida = Join-Path $raiz 'publicar'
@@ -31,12 +32,11 @@ dotnet publish (Join-Path $raiz 'src\VisualizadorXml') -c Release -r win-x64 --s
     -p:PublishReadyToRun=true -p:DebugType=none -o $app
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Get-ChildItem $app -Filter '*.xml' | Remove-Item  # documentação das bibliotecas, não é usada
-if ($PastaRede) {
-    $PastaRede = $PastaRede.TrimEnd('\')
-    [IO.File]::WriteAllText((Join-Path $app 'atualizacao.txt'), "# Pasta de onde o Visualizador XML Fiscal se atualiza
-$PastaRede
+if ($PastaRede) { $PastaRede = $PastaRede.TrimEnd('\') }
+$origem = if ($PastaRede) { $PastaRede } else { 'github' }
+[IO.File]::WriteAllText((Join-Path $app 'atualizacao.txt'), "# De onde o Visualizador XML Fiscal se atualiza: github (Releases) ou uma pasta de rede
+$origem
 ", (New-Object Text.UTF8Encoding($false)))
-}
 
 Copy-Item (Join-Path $PSScriptRoot 'instalar.ps1'), (Join-Path $PSScriptRoot 'desinstalar.ps1'), (Join-Path $PSScriptRoot 'atualizar.cmd') $saida -Force
 $versao = (Get-Item (Join-Path $app 'VisualizadorXml.exe')).VersionInfo.FileVersion
@@ -58,5 +58,21 @@ if ($PastaRede) {
     if (Test-Path $antigo) { Remove-Item $antigo -Recurse -Force -ErrorAction SilentlyContinue }
     Copy-Item (Join-Path $saida '*.ps1'), (Join-Path $saida '*.cmd'), $zip $PastaRede -Force
     Write-Host "Publicado em ${PastaRede}: quem tem o app instalado por este pacote recebe o aviso de versão nova ao abrir."
+}
+$hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+[IO.File]::WriteAllText("$zip.sha256", "$hash  $(Split-Path $zip -Leaf)`n", (New-Object Text.UTF8Encoding($false)))
+
+if ($Release) {
+    $partes = $versao.Split('.'); $tag = "v$($partes[0]).$($partes[1]).$($partes[2])"
+    Push-Location $raiz
+    try {
+        if (git status --porcelain) { throw 'Há alterações não commitadas: faça o commit e o push antes de criar o Release.' }
+        git fetch -q origin
+        if ((git rev-parse HEAD) -ne (git rev-parse '@{u}')) { throw 'O commit atual não está no GitHub: rode git push antes de criar o Release.' }
+        $notas = "Instalação: baixe o .zip, extraia e rode instalar.ps1 (ou atualizar.cmd, se já tiver o app).`nQuem já tem uma versão com atualização automática recebe o aviso ao abrir o app."
+        gh release create $tag $zip "$zip.sha256" --repo Acabaxi-Do-Alasca/consulta_xml --title "Visualizador XML Fiscal $tag" --notes $notas --target (git rev-parse HEAD)
+        if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar o Release no GitHub.' }
+        Write-Host "Release $tag publicado: quem tem o app com atualização pelo GitHub recebe o aviso ao abrir."
+    } finally { Pop-Location }
 }
 Write-Host "`nPronto: $zip ($tamanho MB). Envie o .zip; quem já tem instalado extrai e dá dois cliques em atualizar.cmd."

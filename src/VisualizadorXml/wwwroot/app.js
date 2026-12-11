@@ -957,7 +957,7 @@
         ? 'Há um XML editado e não salvo. Atualizar assim mesmo e descartar a alteração?'
         : `Há ${alteradas} XMLs editados e não salvos. Atualizar assim mesmo e descartar as alterações?`)) return false;
       const arquivos = estado.abas.map(a => a.caminho).filter(Boolean);
-      el = aviso('Copiando a versão nova… 0%', 'info', [], { fixo: true });
+      el = aviso('Baixando a versão nova… 0%', 'info', [], { fixo: true });
       enviar({ tipo: 'atualizar', arquivos });
       return true;
     }
@@ -970,7 +970,7 @@
         $('#menuVersao').textContent += ` · versão ${m.versao} disponível`;
       },
       progresso(pct) {
-        if (el) el.querySelector('span').textContent = pct >= 100 ? 'Instalando a versão nova…' : `Copiando a versão nova… ${pct}%`;
+        if (el) el.querySelector('span').textContent = pct >= 100 ? 'Instalando a versão nova…' : `Baixando a versão nova… ${pct}%`;
       },
       erro(texto) {
         el?.remove(); el = null;

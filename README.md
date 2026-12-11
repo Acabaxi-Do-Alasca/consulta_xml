@@ -104,23 +104,28 @@ Para remover: `desinstalar.ps1`.
    Funciona também para quem tem a versão 1.1 (que era um `.exe` único).
 3. A versão aparece na tela inicial do app (sem nenhum arquivo aberto) e no menu **⋯**.
 
-### Atualização automática por uma pasta de rede
+### Atualização automática (Releases do GitHub)
 
-Publique com a pasta compartilhada que todos conseguem ler:
+Para publicar uma versão nova: suba o número em `VisualizadorXml.csproj` (`<Version>`), faça o commit e o
+`git push`, e rode:
 
 ```powershell
-scripts\publicar.ps1 -PastaRede \\servidor\compartilhado\VisualizadorXml
+scripts\publicar.ps1 -Release
 ```
 
-- O caminho fica gravado em `app\atualizacao.txt`, e quem instalar ou atualizar por esse pacote passa a procurar
-  versões novas lá.
-- O pacote também é copiado para a pasta de rede (em `app\`, trocado de uma vez só no final da cópia).
-- Ao abrir, o app confere em segundo plano a versão de `<pasta>\app\VisualizadorXml.exe`. Se ela for mais nova, aparece
-  o aviso **"Nova versão … disponível"** com **Atualizar agora** / **Depois**.
-- **Atualizar agora** copia a versão nova, fecha o app, troca os arquivos e abre de novo com os mesmos XMLs. Se houver
-  XML editado e não salvo, o app pergunta antes.
-- Sem `atualizacao.txt` (build de desenvolvimento, pacote da Microsoft Store), ou com a rede fora do ar, nada é verificado.
-- Quem tem uma versão anterior à 1.3 precisa atualizar uma vez pelo `atualizar.cmd`. A partir daí, atualiza sozinho.
+- O script roda os testes, gera o pacote e cria no GitHub o Release `v<versão>` com o `.zip` e o `.zip.sha256`
+  (precisa do `gh` logado na conta com acesso a `Acabaxi-Do-Alasca/consulta_xml`).
+- Ao abrir, o app consulta em segundo plano o último Release desse repositório (endereço fixo no programa). Se for
+  mais novo, aparece o aviso **"Nova versão … disponível"** com **Atualizar agora** / **Depois**.
+- **Atualizar agora** baixa o `.zip`, confere o SHA-256 publicado junto, fecha o app, troca os arquivos e abre de novo
+  com os mesmos XMLs. Se houver XML editado e não salvo, o app pergunta antes.
+- Sem internet (ou com o GitHub bloqueado na rede), o app só não avisa; nada muda.
+- Quem tem uma versão anterior à 1.3.1 precisa atualizar uma vez pelo `atualizar.cmd`. A partir daí, atualiza sozinho.
+- O app sabe de onde se atualizar pelo `app\atualizacao.txt` (`github`). Sem esse arquivo (build de desenvolvimento,
+  pacote da Microsoft Store) nada é verificado.
+
+**Alternativa, pasta de rede:** `scripts\publicar.ps1 -PastaRede \\servidor\compartilhado\VisualizadorXml` grava a pasta
+em `atualizacao.txt` e copia o pacote para lá; o app compara a versão de `<pasta>\app\VisualizadorXml.exe` com a sua.
 
 O programa é publicado como pasta (`app\`, ~260 arquivos) e não como um `.exe` único: o `.exe` único
 precisava se descompactar na primeira abertura depois de cada instalação/atualização, o que a deixava lenta.

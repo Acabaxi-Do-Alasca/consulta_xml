@@ -403,7 +403,7 @@ public partial class MainWindow : Window
 
     private async Task VerificarAtualizacaoAsync()
     {
-        if (Atualizador.PastaRede() == null) return;
+        if (Atualizador.Origem() == null) return;
         await Task.Delay(4000);   // depois da abertura, para não disputar a rede/disco com o primeiro XML
         _atualizacao = await Task.Run(Atualizador.Verificar);
         Diagnostico.Marcar("atualização: " + (_atualizacao?.Versao ?? "nenhuma"));

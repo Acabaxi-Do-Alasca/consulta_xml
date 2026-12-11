@@ -11,7 +11,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <Product>Visualizador XML Fiscal</Product>
     <!-- Suba este número a cada versão distribuída (aparece no app e no atualizar.cmd). -->
-    <Version>1.3.0</Version>
+    <Version>1.3.1</Version>
     <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
   </PropertyGroup>
 
