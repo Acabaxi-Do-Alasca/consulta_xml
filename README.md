@@ -50,9 +50,10 @@ A NT 2025.002-RTC (v1.53, seção 9) ainda não define o leiaute oficial do DANF
   Com NF-e/NFC-e na lista, a planilha ganha a aba **Itens**: uma linha por produto, com número, emissão, emitente,
   destinatário e situação da nota, código, descrição, NCM, CEST, CFOP, quantidade, valores, e ICMS/ST/FCP, IPI, PIS,
   COFINS, IBS/CBS/IS e tributos aproximados de cada item.
-  **PDFs** gera o DANFE/DACTE/resumo de evento de cada documento da lista filtrada numa pasta escolhida, com o mesmo nome do XML
-  e as mesmas subpastas da origem (cerca de 8 por segundo). PDFs que já existem no destino são mantidos, então dá para
-  cancelar e continuar depois. Pastas grandes: só os 100 primeiros XMLs são lidos ao abrir; **Carregar mais 100** e
+  **PDFs ▾ › Um PDF por documento** gera o DANFE/DACTE/resumo de evento de cada documento da lista filtrada numa pasta escolhida,
+  com o mesmo nome do XML e as mesmas subpastas da origem (cerca de 8 por segundo). PDFs que já existem no destino são mantidos,
+  então dá para cancelar e continuar depois. **Todos num PDF só** junta os documentos da lista filtrada (até 1.000), na ordem
+  da tela, num único arquivo, cada um começando numa página nova e com a tarja CANCELADA nos cancelados. Pastas grandes: só os 100 primeiros XMLs são lidos ao abrir; **Carregar mais 100** e
   **Carregar todos** leem o resto. Com uma busca digitada, **Procurar "…" nos N não carregados** carrega só os XMLs que têm
   o texto (até 5.000). Os cancelamentos e cartas de correção da pasta inteira são procurados em segundo plano e já aparecem
   nas notas carregadas.

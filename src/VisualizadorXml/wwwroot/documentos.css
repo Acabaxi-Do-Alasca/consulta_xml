@@ -163,7 +163,7 @@
 
 /* avisos e marca d'água */
 .folha .marca-dagua {
-  position: absolute; left: 0; right: 0; top: 42%; text-align: center; pointer-events: none;
+  position: absolute; left: 0; right: 0; top: 42%; text-align: center; pointer-events: none; z-index: 5;
   font-size: 44pt; font-weight: bold; color: rgba(0, 0, 0, .09); transform: rotate(-28deg); white-space: nowrap;
 }
 .folha .alerta-doc {
@@ -206,4 +206,10 @@
   .folha .marca-cancelada { top: 25%; }
   .faixa-eventos { display: none !important; }
   .folha .alerta-doc { display: none; }
+  /* PDF único com vários documentos: cada um começa numa página nova, e a marca d'água fica no documento dele
+     (com position: fixed ela se repetiria em todas as páginas do arquivo). */
+  .lote-unico .doc-lote { position: relative; }
+  .lote-unico .doc-lote + .doc-lote { break-before: page; }
+  .lote-unico .folha .marca-dagua { position: absolute; top: 125mm; }
+  .lote-unico .folha .marca-cancelada { top: 70mm; }
 }

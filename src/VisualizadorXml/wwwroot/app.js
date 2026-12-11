@@ -133,6 +133,9 @@
       case 'loteRender': Lote.montar(m.documento, m.marca); break;
       case 'loteProgresso': Lote.progresso(m); break;
       case 'loteFim': Lote.fim(m); break;
+      case 'loteAcrescentar': Lote.acrescentar(m.documento, m.marca, m.primeiro); break;
+      case 'loteAntesDeGravar': Lote.antesDeGravar(); break;
+      case 'loteUnicoFim': Lote.fimUnico(m); break;
       case 'aviso': aviso(m.texto); break;
       case 'planilhaSalva':
         aviso(`Planilha salva: ${m.nome}` + (m.itens ? ` (com a aba Itens: ${m.itens.toLocaleString('pt-BR')} itens)` : ''), 'ok', [
@@ -939,9 +942,55 @@
           enviar({ tipo: 'loteRenderizado', ok: false });
         }
       },
+      // PDF único: cada documento é acrescentado ao mesmo painel; o app imprime uma vez só no fim.
+      async acrescentar(doc, textoMarca, primeiro) {
+        if (primeiro) {
+          limpar();
+          painel = document.createElement('div');
+          painel.className = 'painel painel-doc alvo-impressao lote-unico';
+          elConteudo.append(painel);
+          document.body.classList.add('imprimindo');
+        }
+        try {
+          const an = Documentos.analisar(doc.texto);
+          if (!an.tipo) throw new Error('não é documento fiscal');
+          const bloco = document.createElement('div');
+          bloco.className = 'doc-lote';
+          bloco.innerHTML = Documentos.renderizar(an, doc.qr);
+          if (textoMarca) {
+            const marca = document.createElement('div');
+            marca.className = 'marca-dagua marca-cancelada';
+            marca.textContent = textoMarca;
+            bloco.querySelector('.folha')?.prepend(marca);
+          }
+          painel.append(bloco);
+          await Promise.all([...bloco.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+          enviar({ tipo: 'loteRenderizado', ok: true });
+        } catch (err) {
+          console.error(err);
+          enviar({ tipo: 'loteRenderizado', ok: false });
+        }
+      },
+      async antesDeGravar() {
+        $('#loteTitulo').textContent = 'Gravando o PDF…';
+        await doisQuadros();
+        enviar({ tipo: 'loteRenderizado', ok: true });
+      },
       progresso(m) {
         $('#loteBarra').style.width = `${Math.round(m.feitos * 100 / m.total)}%`;
         $('#loteAtual').textContent = `${m.feitos} de ${m.total} · ${m.atual}`;
+      },
+      fimUnico(m) {
+        limpar();
+        el().hidden = true;
+        if (m.cancelado) { aviso('PDF cancelado.'); return; }
+        if (!m.ok) { aviso(`Não foi possível gravar o PDF.${m.erros.length ? ' ' + m.erros.slice(0, 3).map(e => `${e.rel}: ${e.erro}`).join('; ') : ''}`, 'erro'); return; }
+        const texto = `PDF salvo: ${m.nome} (${m.documentos} documento${m.documentos === 1 ? '' : 's'})`
+          + (m.erros.length ? `. ${m.erros.length} ficaram de fora: ${m.erros.slice(0, 3).map(e => `${e.rel}: ${e.erro}`).join('; ')}${m.erros.length > 3 ? '…' : ''}` : '.');
+        aviso(texto, m.erros.length ? 'erro' : 'ok', [
+          { rotulo: 'Abrir', acao: () => enviar({ tipo: 'abrirExterno', caminho: m.caminho }) },
+          { rotulo: 'Mostrar na pasta', acao: () => enviar({ tipo: 'mostrarNaPasta', caminho: m.caminho }) },
+        ]);
       },
       fim(m) {
         limpar();

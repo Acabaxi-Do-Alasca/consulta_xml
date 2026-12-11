@@ -51,7 +51,13 @@ window.ListaPasta = (() => {
         <label class="pasta-periodo" title="Período de emissão">De <input type="date" class="pasta-de"> até <input type="date" class="pasta-ate"></label>
         <label class="chk" title="Incluir os XMLs das subpastas"><input type="checkbox" class="pasta-sub"> Subpastas</label>
         <button class="btn pasta-recarregar" title="Ler a pasta de novo">↻</button>
-        <button class="btn pasta-pdfs" title="Gerar o PDF (DANFE/DACTE/DAMDFE/DANFSe) de cada documento da lista filtrada">PDFs</button>
+        <span class="selo-caixa">
+          <button class="btn pasta-pdfs" title="Gerar o PDF (DANFE/DACTE/DAMDFE/DANFSe) dos documentos da lista filtrada">PDFs ▾</button>
+          <div class="pasta-menu-pdf" role="menu" hidden>
+            <button role="menuitem" data-pdf="separados"><b>Um PDF por documento</b><span>Numa pasta, com o nome de cada XML</span></button>
+            <button role="menuitem" data-pdf="unico"><b>Todos num PDF só</b><span>Um arquivo, cada documento começando numa página</span></button>
+          </div>
+        </span>
         <button class="btn primario pasta-excel" title="Exportar a lista filtrada para Excel (com uma aba Itens: os produtos de cada NF-e/NFC-e)">Excel</button>
       </div>
       <div class="pasta-cab" style="grid-template-columns:${GRADE}">
@@ -81,11 +87,20 @@ window.ListaPasta = (() => {
     q('.pasta-sub').addEventListener('change', ev => { L.subpastas = ev.target.checked; api.recarregar(); });
     q('.pasta-recarregar').addEventListener('click', () => api.recarregar());
     q('.pasta-excel').addEventListener('click', () => exportar(L, api));
-    q('.pasta-pdfs').addEventListener('click', () => {
+    const menuPdf = q('.pasta-menu-pdf');
+    q('.pasta-pdfs').addEventListener('click', ev => { ev.stopPropagation(); menuPdf.hidden = !menuPdf.hidden; });
+    document.addEventListener('click', ev => { if (!ev.target.closest('.pasta-menu-pdf')) menuPdf.hidden = true; });
+    menuPdf.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-pdf]');
+      if (!b) return;
+      menuPdf.hidden = true;
       const docs = L.filtradas.filter(l => l.tipo !== 'Outro XML' && l.tipo !== 'Ilegível');
       if (!docs.length) { api.aviso('Nenhum documento fiscal na lista filtrada.'); return; }
-      if (!api.enviar({ tipo: 'pdfLote', pasta: L.pasta, arquivos: docs.map(l => ({ arquivo: l.arquivo, rel: l.rel, marca: marcaPdf(L, l) })) }))
-        api.aviso('Disponível só no aplicativo.');
+      const arquivos = docs.map(l => ({ arquivo: l.arquivo, rel: l.rel, marca: marcaPdf(L, l) }));
+      const msg = b.dataset.pdf === 'unico'
+        ? { tipo: 'pdfUnico', pasta: L.pasta, nome: `${L.nome}.pdf`.replace(/[\\/:*?"<>|]/g, '_'), arquivos }
+        : { tipo: 'pdfLote', pasta: L.pasta, arquivos };
+      if (!api.enviar(msg)) api.aviso('Disponível só no aplicativo.');
     });
     q('.pasta-mais').addEventListener('click', ev => {
       if (ev.target.closest('[data-buscar]') && L.concluido && L.filtro.texto.trim()) {

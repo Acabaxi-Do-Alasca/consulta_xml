@@ -324,6 +324,10 @@ public partial class MainWindow : Window
                     await GerarPdfsAsync(m);
                     break;
 
+                case "pdfUnico":
+                    await GerarPdfUnicoAsync(m);
+                    break;
+
                 case "loteRenderizado":
                     _loteEspera?.TrySetResult(m.TryGetProperty("ok", out var okR) && okR.ValueKind == JsonValueKind.True);
                     break;
@@ -863,6 +867,85 @@ public partial class MainWindow : Window
             _lote = null;
             _loteEspera = null;
             Enviar(new { tipo = "loteFim", gerados, existentes, erros, pasta = destino, cancelado = cancelar.IsCancellationRequested, total = itens.Count });
+        }
+    }
+
+    /// <summary>Até quantos documentos o PDF único junta (todos ficam montados na página até a impressão).</summary>
+    private const int MaxPdfUnico = 1000;
+
+    /// <summary>Todos os documentos da lista num PDF só: monta um por um na mesma página e imprime uma vez no fim.</summary>
+    private async Task GerarPdfUnicoAsync(JsonElement m)
+    {
+        if (_lote != null) return;
+        var itens = m.GetProperty("arquivos").EnumerateArray()
+            .Select(a => (arquivo: Texto(a, "arquivo") ?? "", rel: Texto(a, "rel") ?? "", marca: Texto(a, "marca")))
+            .Where(a => _arquivosListados.Contains(a.arquivo))
+            .ToList();
+        if (itens.Count == 0) return;
+        if (itens.Count > MaxPdfUnico)
+        {
+            Enviar(new { tipo = "erro", texto = $"São {itens.Count:N0} documentos: o PDF único junta até {MaxPdfUnico:N0}. Filtre a lista (por período, por exemplo) ou use \"Um PDF por documento\"." });
+            return;
+        }
+
+        var dlg = new SaveFileDialog
+        {
+            Filter = "PDF (*.pdf)|*.pdf",
+            FileName = Texto(m, "nome") ?? "documentos.pdf",
+            DefaultExt = ".pdf",
+            AddExtension = true,
+            Title = $"Salvar os {itens.Count} documentos num PDF",
+        };
+        if (PastaSugerida(Texto(m, "pasta")) is { } origem && Directory.Exists(origem)) dlg.InitialDirectory = origem;
+        if (dlg.ShowDialog(this) != true) return;
+        var destino = dlg.FileName;
+
+        var cancelar = _lote = new CancellationTokenSource();
+        var erros = new List<object>();
+        int montados = 0, feitos = 0;
+        var ok = false;
+        Enviar(new { tipo = "loteInicio", total = itens.Count, pasta = Path.GetDirectoryName(destino) });
+        try
+        {
+            foreach (var (arquivo, rel, marca) in itens)
+            {
+                if (cancelar.IsCancellationRequested) break;
+                try
+                {
+                    var doc = LeitorDocumento.Carregar(arquivo);
+                    _loteEspera = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    Enviar(new { tipo = "loteAcrescentar", documento = doc, marca, primeiro = feitos == 0 });
+                    var pronto = await Task.WhenAny(_loteEspera.Task, Task.Delay(20000)) == _loteEspera.Task && _loteEspera.Task.Result;
+                    if (cancelar.IsCancellationRequested) break;
+                    if (pronto) montados++;
+                    else erros.Add(new { rel, erro = "não foi possível montar o documento" });
+                }
+                catch (Exception ex)
+                {
+                    erros.Add(new { rel, erro = ex.Message });
+                }
+                finally
+                {
+                    feitos++;
+                    Enviar(new { tipo = "loteProgresso", feitos, total = itens.Count, atual = rel });
+                }
+            }
+
+            if (!cancelar.IsCancellationRequested && montados > 0)
+            {
+                // Espera a página terminar o layout de tudo antes de imprimir.
+                _loteEspera = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                Enviar(new { tipo = "loteAntesDeGravar" });
+                await Task.WhenAny(_loteEspera.Task, Task.Delay(30000));
+                ok = !cancelar.IsCancellationRequested && await Web.CoreWebView2.PrintToPdfAsync(destino, ConfiguracaoA4());
+            }
+        }
+        finally
+        {
+            _lote = null;
+            _loteEspera = null;
+            Enviar(new { tipo = "loteUnicoFim", ok, cancelado = cancelar.IsCancellationRequested, caminho = destino,
+                         nome = Path.GetFileName(destino), documentos = montados, erros });
         }
     }
 
