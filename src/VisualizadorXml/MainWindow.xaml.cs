@@ -445,6 +445,7 @@ public partial class MainWindow : Window
         foreach (var caminho in caminhos)
         {
             if (_exportarPara == null && Directory.Exists(caminho)) { AbrirPasta(caminho, subpastas: true); continue; }
+            if (_exportarPara == null && ArquivoZip.EhZip(caminho)) { AbrirZip(caminho); continue; }
             try
             {
                 var msg = LeitorDocumento.Carregar(caminho);
@@ -541,11 +542,48 @@ public partial class MainWindow : Window
         });
     }
 
+    /// <summary>.zip com XMLs: extrai e abre como pasta (ou direto o XML, se houver um só).</summary>
+    private void AbrirZip(string zip)
+    {
+        var nome = Path.GetFileName(zip);
+        Task.Run(() =>
+        {
+            try
+            {
+                var r = ArquivoZip.Extrair(zip);
+                Dispatcher.InvokeAsync(() =>
+                {
+                    if (r.Xmls == 0)
+                    {
+                        Enviar(new { tipo = "erro", texto = $"{nome} não tem nenhum arquivo XML." });
+                        return;
+                    }
+                    if (r.Aviso != null) Enviar(new { tipo = "erro", texto = $"{nome}: {r.Aviso}" });
+                    if (r.Xmls == 1)
+                    {
+                        var unico = Directory.EnumerateFiles(r.Pasta, "*.xml", SearchOption.AllDirectories).FirstOrDefault();
+                        if (unico != null) { AbrirArquivos([unico]); return; }
+                    }
+                    AbrirPasta(r.Pasta, subpastas: true);
+                });
+            }
+            catch (Exception ex)
+            {
+                var texto = ex is InvalidDataException ? "o arquivo .zip está corrompido ou não é um .zip" : ex.Message;
+                Dispatcher.InvokeAsync(() => Enviar(new { tipo = "erro", texto = $"Não foi possível abrir {nome}: {texto}" }));
+            }
+        });
+    }
+
+    /// <summary>Pasta a sugerir ao salvar PDFs/Excel: a do .zip, quando a lista veio de um .zip.</summary>
+    private static string? PastaSugerida(string? pasta) =>
+        pasta == null ? null : ArquivoZip.ZipDaPasta(pasta) is { } zip ? Path.GetDirectoryName(zip) : pasta;
+
     private void AbrirDialogo()
     {
         var dlg = new OpenFileDialog
         {
-            Filter = "Arquivos XML (*.xml)|*.xml|Todos os arquivos (*.*)|*.*",
+            Filter = "XML ou ZIP com XMLs (*.xml;*.zip)|*.xml;*.zip|Arquivos XML (*.xml)|*.xml|Arquivos ZIP (*.zip)|*.zip|Todos os arquivos (*.*)|*.*",
             Multiselect = true,
             Title = "Abrir XML",
         };
@@ -649,7 +687,7 @@ public partial class MainWindow : Window
             AddExtension = true,
             Title = "Exportar para Excel",
         };
-        if (Texto(m, "pasta") is { } pasta && Directory.Exists(pasta)) dlg.InitialDirectory = pasta;
+        if (PastaSugerida(Texto(m, "pasta")) is { } pasta && Directory.Exists(pasta)) dlg.InitialDirectory = pasta;
         if (dlg.ShowDialog(this) != true) return;
         try
         {
@@ -698,7 +736,7 @@ public partial class MainWindow : Window
         if (itens.Count == 0) return;
 
         var dlg = new OpenFolderDialog { Title = $"Pasta onde salvar os {itens.Count} PDFs" };
-        if (Texto(m, "pasta") is { } origem && Directory.Exists(origem)) dlg.InitialDirectory = origem;
+        if (PastaSugerida(Texto(m, "pasta")) is { } origem && Directory.Exists(origem)) dlg.InitialDirectory = origem;
         if (dlg.ShowDialog(this) != true) return;
         var destino = dlg.FolderName;
 

@@ -1034,7 +1034,7 @@
   function abrirDialogo() {
     if (enviar({ tipo: 'abrirDialogo' })) return;
     const inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = '.xml'; inp.multiple = true;
+    inp.type = 'file'; inp.accept = '.xml'; inp.multiple = true;   // fora do app (navegador): só XML; .zip só no app
     inp.onchange = () => lerArquivosLocais(inp.files);
     inp.click();
   }

@@ -74,6 +74,7 @@ public partial class App : Application
         var arquivos = args.Where((a, i) => !a.StartsWith("--") && (iReabrir < 0 || i != iReabrir + 1))
             .Select(Path.GetFullPath).Concat(reabrir).ToArray();
         Atualizador.Limpar();
+        Task.Run(ArquivoZip.Limpar);
 
         _mutex = new Mutex(true, InstanciaUnica.NomeMutex, out var primeira);
         if (!primeira && InstanciaUnica.Enviar(arquivos))

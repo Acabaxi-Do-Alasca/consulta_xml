@@ -49,7 +49,12 @@ A NT 2025.002-RTC (v1.53, seção 9) ainda não define o leiaute oficial do DANF
   **Excel** exporta a lista filtrada, na ordem da tela, para .xlsx (datas e valores como números, cabeçalho congelado e com filtro).
   **PDFs** gera o DANFE/DACTE/resumo de evento de cada documento da lista filtrada numa pasta escolhida, com o mesmo nome do XML
   e as mesmas subpastas da origem (cerca de 8 por segundo). PDFs que já existem no destino são mantidos, então dá para
-  cancelar e continuar depois.
+  cancelar e continuar depois. Pastas grandes: só os 100 primeiros XMLs são lidos ao abrir; **Carregar mais 100** e
+  **Carregar todos** leem o resto.
+- **Arquivos .zip** (Abrir, arrastar para a janela ou pela linha de comando): os XMLs de dentro do .zip abrem como uma pasta,
+  numa aba com o nome do .zip (com eventos ligados às notas, Excel, PDFs e comparação). Se o .zip tiver um XML só, ele abre
+  direto. Só os `.xml` são extraídos, para `%TEMP%\VisualizadorXml-zip` (apagado depois de 3 dias), com limites contra .zip
+  malicioso: nada é gravado fora dessa pasta, até 30 MB por XML e 2 GB no total. PDFs e Excel sugerem salvar na pasta do .zip.
 - **Assinatura digital**: o selo mostra "✔ Assinatura OK", "✖ Alterado após assinar", "✖ Assinatura inválida" ou "Sem assinatura".
   Clicando, aparece quem assinou (razão social e CNPJ do certificado), a AC emissora, a validade do certificado (e se valia na
   data de emissão) e se o resumo bate com o `digVal` do protocolo da SEFAZ. A conferência usa o certificado do próprio XML; a cadeia
