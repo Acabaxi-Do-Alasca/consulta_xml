@@ -10,6 +10,7 @@ public class ValidadorTestes
     [InlineData("nfe-reforma-exemplo.xml", "NF-e 4.00")]
     [InlineData("nfce-exemplo.xml", "NFC-e 4.00")]
     [InlineData("cte-exemplo.xml", "CT-e 4.00")]
+    [InlineData("cteos-exemplo.xml", "CT-e OS 4.00")]
     [InlineData("mdfe-exemplo.xml", "MDF-e 3.00")]
     [InlineData("evento-cancelamento.xml", "Evento de cancelamento da NF-e")]
     [InlineData("nfse-exemplo.xml", "NFS-e 1.01")]

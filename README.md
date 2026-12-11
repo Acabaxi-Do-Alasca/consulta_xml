@@ -7,6 +7,7 @@ Aplicativo Windows para abrir arquivos `.xml` com dois cliques e alternar entre 
 | NF-e (modelo 55) | DANFE (A4) |
 | NFC-e (modelo 65) | DANFE NFC-e (cupom 80 mm, com QR Code) |
 | CT-e (modelo 57) | DACTE (A4) |
+| CT-e OS (modelo 67: transporte de pessoas, valores, excesso de bagagem) | DACTE OS (A4) |
 | NFS-e de padrão nacional | DANFSe v2.0 (A4, leiaute da NT 008 SE/CGNFS-e v1.02, com QR Code da consulta pública e IBS/CBS) |
 | MDF-e (modelo 58) | DAMDFE (A4, com QR Code, veículos, condutores e documentos por município de descarga) |
 | Eventos (cancelamento, carta de correção, manifestação…) | Resumo do evento |
@@ -146,7 +147,7 @@ Requisito: Microsoft Edge WebView2 Runtime (já vem no Windows 10/11 atualizado)
 ## Desenvolvimento
 
 - .NET 10, WPF + WebView2. A interface fica em `src/VisualizadorXml/wwwroot` (HTML/CSS/JS), embutida no `.exe`.
-  - `documentos.js`: identifica o tipo e monta DANFE / DANFE NFC-e / DACTE / evento.
+  - `documentos.js`: identifica o tipo e monta DANFE / DANFE NFC-e / DACTE / DACTE OS / evento.
   - `xmlview.js`: árvore do XML.
   - `code128.js`: código de barras da chave de acesso.
   - `app.js`: abas, alternância, impressão/PDF.
@@ -177,6 +178,6 @@ Requisito: Microsoft Edge WebView2 Runtime (já vem no Windows 10/11 atualizado)
 
 - O DANFE longo continua nas páginas seguintes repetindo só o cabeçalho da tabela de itens, sem o quadro do emitente e sem "Folha X/Y".
 - O PDF da NFC-e sai em folha A4, com o cupom centralizado.
-- CT-e OS abre apenas como XML (DACTE OS ainda não implementado). NFS-e municipais (leiautes próprios de cada prefeitura,
-  como ABRASF) também abrem só como XML. MDF-e de modal aéreo, aquaviário ou ferroviário
+- NFS-e municipais (leiautes próprios de cada prefeitura, como ABRASF) abrem só como XML. O DACTE OS mostra o quadro
+  específico só do modal rodoviário (fretamento). MDF-e de modal aéreo, aquaviário ou ferroviário
   mostra o DAMDFE sem o quadro específico do modal.

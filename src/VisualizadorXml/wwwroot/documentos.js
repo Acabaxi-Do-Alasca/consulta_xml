@@ -187,11 +187,13 @@ window.Documentos = (() => {
     const infCte = X.infCte(xml);
     if (infCte) {
       const ide = X.el(infCte, 'ide');
+      // CT-e OS (modelo 67): transporte de pessoas, valores e excesso de bagagem; tem o próprio DACTE OS.
+      const os = infCte.parentElement?.localName === 'CTeOS' || X.t(ide, 'mod') === '67';
       return {
-        xml, tipo: 'cte',
+        xml, tipo: os ? 'cteos' : 'cte',
         info: {
-          sigla: 'CT-e', rotulo: 'DACTE',
-          resumo: `CT-e nº ${X.t(ide, 'nCT')} · Série ${X.t(ide, 'serie')} · ${X.t(infCte, 'emit/xNome')} · R$ ${F.moeda0(X.t(infCte, 'vPrest/vTPrest'))}`,
+          sigla: os ? 'CT-e OS' : 'CT-e', rotulo: os ? 'DACTE OS' : 'DACTE',
+          resumo: `${os ? 'CT-e OS' : 'CT-e'} nº ${X.t(ide, 'nCT')} · Série ${X.t(ide, 'serie')} · ${X.t(infCte, 'emit/xNome')} · R$ ${F.moeda0(X.t(infCte, 'vPrest/vTPrest'))}`,
           chave: (infCte.getAttribute('Id') || '').replace(/\D/g, ''),
           tpAmb: X.t(ide, 'tpAmb'),
         },
@@ -236,6 +238,7 @@ window.Documentos = (() => {
       case 'nfe': return danfe(analise.xml, qr);
       case 'nfce': return danfeNfce(analise.xml, qr);
       case 'cte': return dacte(analise.xml);
+      case 'cteos': return dacteOs(analise.xml, qr);
       case 'mdfe': return damdfe(analise.xml, qr);
       case 'nfse': return danfse(analise.xml, qr);
       case 'eventoNfse': return eventoNfse(analise.xml);
@@ -852,35 +855,8 @@ window.Documentos = (() => {
         campo('Valor total da carga', F.moeda0(X.t(carga, 'vCarga')), { a: 'd' }))}
       ${qtds.length ? `<div class="linha">${qtds.join('')}</div>` : ''}` : '';
 
-    const comps = X.todos(vPrest, 'Comp');
-    const componentes = `
-      ${secao('Componentes do valor da prestação do serviço')}
-      <div class="linha">
-        <div class="campo" style="flex:1 1 0"><div class="comps">${comps.map(c =>
-          `<div class="comp"><span>${e(X.t(c, 'xNome'))}</span><b>${e(F.moeda0(X.t(c, 'vComp')))}</b></div>`).join('') || '&nbsp;'}</div></div>
-        <div class="pilha" style="flex:0 0 22%">
-          ${campo('Valor total do serviço', F.moeda0(X.t(vPrest, 'vTPrest')), { a: 'd', cls: 'destaque' })}
-          ${campo('Valor a receber', F.moeda0(X.t(vPrest, 'vRec')), { a: 'd', cls: 'destaque' })}
-        </div>
-      </div>`;
-
-    const icmsEl = X.el(imp, 'ICMS')?.firstElementChild || null;
-    let sit = '';
-    if (icmsEl) {
-      const cst = X.t(icmsEl, 'CST');
-      if (icmsEl.localName === 'ICMSSN') sit = 'SIMPLES NACIONAL';
-      else if (icmsEl.localName === 'ICMSOutraUF') sit = '90 - ICMS devido à UF de origem da prestação';
-      else sit = CST_ICMS_CTE[cst] || cst;
-    }
-    const imposto = `
-      ${secao('Informações relativas ao imposto')}
-      ${linha(
-        campo('Situação tributária', sit, { w: 34 }),
-        campo('Base de cálculo', F.moeda0(X.t(icmsEl, 'vBC') || X.t(icmsEl, 'vBCOutraUF') || X.t(icmsEl, 'vBCSTRet')), { a: 'd' }),
-        campo('Alíq. ICMS', F.dec(X.t(icmsEl, 'pICMS') || X.t(icmsEl, 'pICMSOutraUF') || X.t(icmsEl, 'pICMSSTRet'), 2, 4), { a: 'd' }),
-        campo('Valor ICMS', F.moeda0(X.t(icmsEl, 'vICMS') || X.t(icmsEl, 'vICMSOutraUF') || X.t(icmsEl, 'vICMSSTRet')), { a: 'd' }),
-        campo('% Red. BC', F.dec(X.t(icmsEl, 'pRedBC') || X.t(icmsEl, 'pRedBCOutraUF'), 2, 4), { a: 'd' }),
-        campo('V. tot. trib.', F.moeda(X.t(imp, 'vTotTrib')), { a: 'd' }))}`;
+    const componentes = componentesCte(vPrest);
+    const imposto = impostoCte(imp);
 
     // documentos originários
     const docLinhas = [];
@@ -911,6 +887,172 @@ window.Documentos = (() => {
         campo('Este conhecimento de transporte atende à legislação de transporte rodoviário em vigor', '', { w: 50 }))}` : '';
 
     return `<div class="folha a4">${marcas(X.t(ide, 'tpAmb'), prot, 'CT-e')}${canhoto}${cab}${partes}${cargaHtml}${componentes}${imposto}${documentos}${obs}${modal}</div>`;
+  }
+
+  // Quadros comuns ao DACTE e ao DACTE OS.
+  function componentesCte(vPrest) {
+    const comps = X.todos(vPrest, 'Comp');
+    return `
+      ${secao('Componentes do valor da prestação do serviço')}
+      <div class="linha">
+        <div class="campo" style="flex:1 1 0"><div class="comps">${comps.map(c =>
+          `<div class="comp"><span>${e(X.t(c, 'xNome'))}</span><b>${e(F.moeda0(X.t(c, 'vComp')))}</b></div>`).join('') || '&nbsp;'}</div></div>
+        <div class="pilha" style="flex:0 0 22%">
+          ${campo('Valor total do serviço', F.moeda0(X.t(vPrest, 'vTPrest')), { a: 'd', cls: 'destaque' })}
+          ${campo('Valor a receber', F.moeda0(X.t(vPrest, 'vRec')), { a: 'd', cls: 'destaque' })}
+        </div>
+      </div>`;
+  }
+
+  function impostoCte(imp) {
+    const icmsEl = X.el(imp, 'ICMS')?.firstElementChild || null;
+    let sit = '';
+    if (icmsEl) {
+      const cst = X.t(icmsEl, 'CST');
+      if (icmsEl.localName === 'ICMSSN') sit = 'SIMPLES NACIONAL';
+      else if (icmsEl.localName === 'ICMSOutraUF') sit = '90 - ICMS devido à UF de origem da prestação';
+      else sit = CST_ICMS_CTE[cst] || cst;
+    }
+    return `
+      ${secao('Informações relativas ao imposto')}
+      ${linha(
+        campo('Situação tributária', sit, { w: 34 }),
+        campo('Base de cálculo', F.moeda0(X.t(icmsEl, 'vBC') || X.t(icmsEl, 'vBCOutraUF') || X.t(icmsEl, 'vBCSTRet')), { a: 'd' }),
+        campo('Alíq. ICMS', F.dec(X.t(icmsEl, 'pICMS') || X.t(icmsEl, 'pICMSOutraUF') || X.t(icmsEl, 'pICMSSTRet'), 2, 4), { a: 'd' }),
+        campo('Valor ICMS', F.moeda0(X.t(icmsEl, 'vICMS') || X.t(icmsEl, 'vICMSOutraUF') || X.t(icmsEl, 'vICMSSTRet')), { a: 'd' }),
+        campo('% Red. BC', F.dec(X.t(icmsEl, 'pRedBC') || X.t(icmsEl, 'pRedBCOutraUF'), 2, 4), { a: 'd' }),
+        campo('V. tot. trib.', F.moeda(X.t(imp, 'vTotTrib')), { a: 'd' }))}`;
+  }
+
+  // ======================================================================
+  // DACTE OS (CT-e OS modelo 67): transporte de pessoas, de valores e excesso de bagagem.
+  // Sem remetente/destinatário nem carga: tem tomador, descrição do serviço, documentos referenciados
+  // e o modal rodoviário de fretamento (TAF ou nº do registro estadual, veículo, tipo de fretamento).
+  // ======================================================================
+  const TP_FRETAMENTO = { 1: 'EVENTUAL', 2: 'CONTÍNUO' };
+  const RESP_SEG_OS = { 4: 'EMITENTE DO CT-E OS', 5: 'TOMADOR DO SERVIÇO' };
+
+  function dacteOs(xml, qr) {
+    const inf = X.infCte(xml);
+    const ide = X.el(inf, 'ide'), emit = X.el(inf, 'emit'), ee = X.el(emit, 'enderEmit');
+    const toma = X.el(inf, 'toma'), te = X.el(toma, 'enderToma');
+    const vPrest = X.el(inf, 'vPrest'), imp = X.el(inf, 'imp');
+    const norm = X.el(inf, 'infCTeNorm'), serv = X.el(norm, 'infServico');
+    const prot = X.desc(xml, 'infProt');
+    const chave = (inf.getAttribute('Id') || '').replace(/\D/g, '') || X.t(prot, 'chCTe');
+    const nCT = F.numero(X.t(ide, 'nCT'));
+    const lugar = (mun, uf) => [mun, uf].filter(Boolean).join(' - ');
+
+    const cab = `
+      <div class="linha cab">
+        <div class="campo emitente" style="flex:0 0 37%">
+          <div class="rot">Emitente</div>
+          <div class="emit-nome">${e(X.t(emit, 'xNome'))}</div>
+          <div class="emit-end">
+            ${X.t(emit, 'xFant') ? `${e(X.t(emit, 'xFant'))}<br>` : ''}
+            ${e(endereco(ee))}<br>
+            ${e([X.t(ee, 'xBairro'), F.cep(X.t(ee, 'CEP'))].filter(Boolean).join(' - '))}<br>
+            ${e(lugar(X.t(ee, 'xMun'), X.t(ee, 'UF')))}
+            ${X.t(ee, 'fone') ? `<br>Fone: ${e(F.fone(X.t(ee, 'fone')))}` : ''}<br>
+            CNPJ: ${e(F.doc(X.t(emit, 'CNPJ')))} &nbsp; IE: ${e(X.t(emit, 'IE'))}
+          </div>
+        </div>
+        <div class="campo caixa-doc" style="flex:0 0 17%">
+          <div class="caixa-tit">DACTE OS</div>
+          <div class="caixa-sub">Documento Auxiliar do Conhecimento de Transporte Eletrônico para Outros Serviços</div>
+          <div class="caixa-modal"><span>MODAL</span><b>${e(MODAL[X.t(ide, 'modal')] || X.t(ide, 'modal'))}</b></div>
+        </div>
+        <div class="pilha" style="flex:1 1 0">
+          <div class="campo barra">${Code128.svg(chave)}</div>
+          ${campo('Chave de acesso', F.chave(chave), { a: 'c', cls: 'chave' })}
+          <div class="linha" style="flex:1 1 auto">
+            <div class="campo consulta" style="flex:1 1 0">Consulta de autenticidade no portal nacional do CT-e<br><b>www.cte.fazenda.gov.br/portal</b> ou no site da Sefaz Autorizadora</div>
+            <div class="campo nfe-qr" style="flex:0 0 25mm">${qr ? `<img src="${e(qr)}" alt="QR Code do CT-e OS">` : ''}</div>
+          </div>
+        </div>
+      </div>
+      ${linha(
+        campo('Modelo', X.t(ide, 'mod'), { w: 8, a: 'c' }),
+        campo('Série', X.t(ide, 'serie'), { w: 8, a: 'c' }),
+        campo('Número', nCT, { w: 14, a: 'c' }),
+        campo('Data e hora de emissão', F.dataHora(X.t(ide, 'dhEmi')), { w: 22, a: 'c' }),
+        campo('Protocolo de autorização de uso', prot ? `${X.t(prot, 'nProt')} - ${F.dataHora(X.t(prot, 'dhRecbto'))}` : '', { a: 'c' }))}
+      ${linha(
+        campo('Tipo do CT-e', TP_CTE[X.t(ide, 'tpCTe')] || X.t(ide, 'tpCTe'), { w: 26 }),
+        campo('Tipo do serviço', TP_SERV[X.t(ide, 'tpServ')] || X.t(ide, 'tpServ'), { w: 30 }),
+        campo('CFOP - Natureza da operação', `${X.t(ide, 'CFOP')} - ${X.t(ide, 'natOp')}`))}
+      ${linha(
+        campo('Início da prestação', lugar(X.t(ide, 'xMunIni'), X.t(ide, 'UFIni')), { w: 34 }),
+        campo('Término da prestação', lugar(X.t(ide, 'xMunFim'), X.t(ide, 'UFFim')), { w: 34 }),
+        campo('Percurso do veículo', X.todos(ide, 'infPercurso').map(p => X.t(p, 'UFPer')).join(' › ')))}`;
+
+    const tomador = `
+      ${secao('Tomador do serviço')}
+      ${linha(
+        campo('Nome / razão social', X.t(toma, 'xNome'), { w: 46 }),
+        campo('CNPJ / CPF', F.doc(X.t(toma, 'CNPJ') || X.t(toma, 'CPF')), { w: 22 }),
+        campo('Inscrição estadual', X.t(toma, 'IE'), { w: 16 }),
+        campo('Fone', F.fone(X.t(toma, 'fone'))))}
+      ${linha(
+        campo('Endereço', [endereco(te), X.t(te, 'xBairro')].filter(Boolean).join(' - '), { w: 46 }),
+        campo('Município', lugar(X.t(te, 'xMun'), X.t(te, 'UF')), { w: 22 }),
+        campo('CEP', F.cep(X.t(te, 'CEP')), { w: 16 }),
+        campo('País', X.t(te, 'xPais') || 'BRASIL'))}`;
+
+    const servico = `
+      ${secao('Informações da prestação do serviço')}
+      ${linha(
+        campo('Quantidade', F.enxuto(X.t(serv, 'infQ/qCarga'), 0, 4), { w: 14, a: 'd' }),
+        campo('Descrição do serviço prestado', X.t(serv, 'xDescServ')),
+        campo('Características adicionais do serviço', X.t(inf, 'compl/xCaracSer') || X.t(inf, 'compl/xCaracAd'), { w: 30 }))}`;
+
+    const fed = X.el(imp, 'infTribFed');
+    const federais = fed ? linha(
+      campo('PIS', F.moeda(X.t(fed, 'vPIS')), { a: 'd' }), campo('COFINS', F.moeda(X.t(fed, 'vCOFINS')), { a: 'd' }),
+      campo('IR', F.moeda(X.t(fed, 'vIR')), { a: 'd' }), campo('INSS', F.moeda(X.t(fed, 'vINSS')), { a: 'd' }),
+      campo('CSLL', F.moeda(X.t(fed, 'vCSLL')), { a: 'd' })) : '';
+
+    const refs = X.todos(norm, 'infDocRef');
+    const documentos = refs.length ? `
+      ${secao('Documentos referenciados')}
+      <table class="itens docs-orig">
+        <colgroup><col style="width:18%"><col style="width:12%"><col style="width:16%"><col style="width:16%"><col></colgroup>
+        <thead><tr><th>Número / chave do BP-e</th><th>Série</th><th>Emissão</th><th>Valor</th><th></th></tr></thead>
+        <tbody>${refs.map(r => X.t(r, 'chBPe')
+          ? `<tr><td colspan="5">BP-e ${e(F.chave(X.t(r, 'chBPe')))}</td></tr>`
+          : `<tr><td>${e(X.t(r, 'nDoc'))}</td><td>${e([X.t(r, 'serie'), X.t(r, 'subserie')].filter(Boolean).join(' / '))}</td>` +
+            `<td>${e(F.data(X.t(r, 'dEmi')))}</td><td class="d">${e(F.moeda(X.t(r, 'vDoc')))}</td><td></td></tr>`).join('')}</tbody>
+      </table>` : '';
+
+    const segs = X.todos(norm, 'seg');
+    const seguro = segs.length ? `
+      ${secao('Seguro')}
+      ${segs.map(s => linha(
+        campo('Responsável', RESP_SEG_OS[X.t(s, 'respSeg')] || X.t(s, 'respSeg'), { w: 30 }),
+        campo('Seguradora', X.t(s, 'xSeg'), { w: 40 }),
+        campo('Nº da apólice', X.t(s, 'nApol')))).join('')}` : '';
+
+    const obsCont = X.todos(X.el(inf, 'compl'), 'ObsCont').map(o => `${o.getAttribute('xCampo')}: ${X.t(o, 'xTexto')}`);
+    const obsTxt = [X.t(inf, 'compl/xObs'), ...obsCont, X.t(imp, 'infAdFisco')].filter(Boolean).join('\n');
+    const obs = `${secao('Observações')}${linha(campo('', obsTxt, { cls: 'adic' }))}`;
+
+    const rodo = X.el(norm, 'infModal/rodoOS');
+    const veic = X.el(rodo, 'veic'), fret = X.el(rodo, 'infFretamento');
+    const modal = rodo ? `
+      ${secao('Informações específicas do modal rodoviário')}
+      ${linha(
+        campo(X.t(rodo, 'TAF') ? 'Termo de autorização de fretamento (TAF)' : 'Nº do registro estadual', X.t(rodo, 'TAF') || X.t(rodo, 'NroRegEstadual'), { w: 30 }),
+        campo('Placa do veículo', X.t(veic, 'placa'), { w: 14, a: 'c' }),
+        campo('UF', X.t(veic, 'UF'), { w: 6, a: 'c' }),
+        campo('RENAVAM', X.t(veic, 'RENAVAM'), { w: 16 }),
+        campo('Tipo de fretamento', TP_FRETAMENTO[X.t(fret, 'tpFretamento')] || X.t(fret, 'tpFretamento'), { w: 14 }),
+        campo('Data e hora da viagem', F.dataHora(X.t(fret, 'dhViagem'))))}
+      ${X.el(veic, 'prop') ? linha(
+        campo('Proprietário do veículo', X.t(veic, 'prop/xNome'), { w: 46 }),
+        campo('CNPJ / CPF', F.doc(X.t(veic, 'prop/CNPJ') || X.t(veic, 'prop/CPF')), { w: 22 }),
+        campo('TAF / registro estadual', X.t(veic, 'prop/TAF') || X.t(veic, 'prop/NroRegEstadual'))) : ''}` : '';
+
+    return `<div class="folha a4">${marcas(X.t(ide, 'tpAmb'), prot, 'CT-e OS')}${cab}${tomador}${servico}${componentesCte(vPrest)}${impostoCte(imp)}${federais}${documentos}${seguro}${obs}${modal}</div>`;
   }
 
   // ======================================================================

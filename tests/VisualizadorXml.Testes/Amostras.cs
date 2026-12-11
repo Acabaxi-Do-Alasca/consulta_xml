@@ -23,7 +23,7 @@ internal static class Amostras
     /// <summary>Documentos fiscais de exemplo (os que viram DANFE/DACTE/DAMDFE/DANFSe ou página de evento).</summary>
     public static IEnumerable<object[]> Fiscais() =>
     [
-        ["nfe-exemplo.xml"], ["nfe-reforma-exemplo.xml"], ["nfce-exemplo.xml"], ["cte-exemplo.xml"],
+        ["nfe-exemplo.xml"], ["nfe-reforma-exemplo.xml"], ["nfce-exemplo.xml"], ["cte-exemplo.xml"], ["cteos-exemplo.xml"],
         ["mdfe-exemplo.xml"], ["nfse-exemplo.xml"], ["evento-cancelamento.xml"], ["nfse-evento-cancelamento.xml"],
     ];
 

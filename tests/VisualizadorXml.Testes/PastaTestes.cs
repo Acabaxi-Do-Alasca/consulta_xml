@@ -46,6 +46,7 @@ public class PastaTestes
     [InlineData("nfe-reforma-exemplo.xml", "NF-e", "1234")]
     [InlineData("nfce-exemplo.xml", "NFC-e", "456")]
     [InlineData("cte-exemplo.xml", "CT-e", null)]
+    [InlineData("cteos-exemplo.xml", "CT-e OS", "910")]
     [InlineData("mdfe-exemplo.xml", "MDF-e", "321")]
     [InlineData("nfse-exemplo.xml", "NFS-e", "57")]
     public void Documento_fiscal_e_reconhecido(string amostra, string tipo, string? numero)
