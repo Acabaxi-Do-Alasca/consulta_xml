@@ -125,13 +125,17 @@ window.ListaPasta = (() => {
 
     rolagem.addEventListener('scroll', () => desenharVisiveis());
     new ResizeObserver(() => desenharVisiveis()).observe(rolagem);
-    corpo.addEventListener('click', ev => {
+    // Seleção e abertura no mousedown (ev.detail = contagem de cliques do Windows), não em click/dblclick:
+    // as linhas são redesenhadas enquanto os lotes chegam (eventos procurados em pastas grandes), e se a linha
+    // é trocada entre apertar e soltar o botão o navegador não dispara click nem dblclick.
+    corpo.addEventListener('mousedown', ev => {
+      if (ev.button !== 0) return;
       const el = ev.target.closest('.pasta-linha');
-      if (el) { L.sel = +el.dataset.i; desenharVisiveis(); rolagem.focus({ preventScroll: true }); }
-    });
-    corpo.addEventListener('dblclick', ev => {
-      const el = ev.target.closest('.pasta-linha');
-      if (el) api.abrir(L.filtradas[+el.dataset.i]);
+      if (!el) return;
+      const i = +el.dataset.i;
+      if (ev.detail >= 2) { ev.preventDefault(); api.abrir(L.filtradas[i]); return; }
+      L.sel = i; desenharVisiveis();
+      setTimeout(() => rolagem.focus({ preventScroll: true }));
     });
     rolagem.addEventListener('keydown', ev => {
       const n = L.filtradas.length;
@@ -162,13 +166,14 @@ window.ListaPasta = (() => {
       rodape();
     }
 
+    let ultimoHtml = null;
     function desenharVisiveis() {
       const ini = Math.max(0, Math.floor(rolagem.scrollTop / ALTURA) - 5);
       const fim = Math.min(L.filtradas.length, Math.ceil((rolagem.scrollTop + rolagem.clientHeight) / ALTURA) + 5);
       corpo.style.transform = `translateY(${ini * ALTURA}px)`;
       let html = '';
       for (let i = ini; i < fim; i++) html += linhaHtml(L, L.filtradas[i], i);
-      corpo.innerHTML = html;
+      if (html !== ultimoHtml) { corpo.innerHTML = html; ultimoHtml = html; }   // não troca linhas iguais
     }
 
     function rodape() {
