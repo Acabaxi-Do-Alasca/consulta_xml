@@ -166,6 +166,13 @@
 .folha.abrasf + .folha.abrasf { margin-top: 8mm; break-before: page; }
 .folha.danfse .marca-cancelada { color: rgba(0, 0, 0, .35); border: 0; font-family: Arial, sans-serif; font-weight: normal; font-size: 80pt; }
 
+/* DANFE: a tabela de itens estica até o pé da folha e os dados adicionais ficam embaixo */
+.folha.danfe-nfe { display: flex; flex-direction: column; }
+.folha.danfe-nfe > * { flex: none; }
+.folha.danfe-nfe > .area-itens { flex: 1 1 auto; display: flex; flex-direction: column; }
+.area-itens > .itens-resto { flex: 1 1 auto; border: 1px solid #000; margin-top: -1px; }
+.folha .itens .inf-ad:not(.trib) { font-style: italic; }
+
 /* avisos e marca d'água */
 .folha .marca-dagua {
   position: absolute; left: 0; right: 0; top: 42%; text-align: center; pointer-events: none; z-index: 5;
@@ -207,6 +214,9 @@
 @media print {
   .folha { box-shadow: none; margin: 0 auto; zoom: 1 !important; }
   .folha.a4 { width: auto; min-height: 0; padding: 0; }
+  /* A4 (297 mm) menos as margens de 5 mm, com folga para não escorregar para uma 2ª página */
+  .folha.danfe-nfe { min-height: 285mm; page: danfe; }
+  .lote-unico .folha.danfe-nfe { page: auto; }   /* no PDF único a numeração seria a do arquivo inteiro */
   .folha .marca-dagua { position: fixed; top: 45%; }
   .folha .marca-cancelada { top: 25%; }
   .faixa-eventos { display: none !important; }

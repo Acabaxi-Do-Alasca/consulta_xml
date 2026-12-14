@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.*" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
     <!-- Conferência da assinatura digital (XMLDSig) das notas. -->
     <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.*" />

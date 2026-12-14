@@ -379,7 +379,8 @@ window.Documentos = (() => {
         campo('Valor do seguro', v(tot, 'vSeg'), { a: 'd' }),
         campo('Desconto', v(tot, 'vDesc'), { a: 'd' }),
         campo('Outras despesas', v(tot, 'vOutro'), { a: 'd' })) +
-      linha(campo('Valor total da nota', F.moeda0(vNFTot || X.t(tot, 'vNF')), { cls: 'destaque', w: 20 }), '<div class="vazio-linha"></div>');
+      linha(campo('Valor aproximado dos tributos', v(tot, 'vTotTrib'), { a: 'd' }),
+        campo('Valor total da nota', F.moeda0(vNFTot || X.t(tot, 'vNF')), { a: 'd', cls: 'destaque' }));
 
     h += secao('Total do ICMS / IPI') +
       linha(
@@ -417,12 +418,12 @@ window.Documentos = (() => {
       const cClass = X.t(imp, 'IBSCBS/cClassTrib');
       const adic = X.t(d, 'infAdProd');
       const t = tributosItem(imp, p);
-      const ids = [X.t(p, 'cProd') && `[Cód. ${X.t(p, 'cProd')}]`, X.t(p, 'NCM') && `[NCM ${X.t(p, 'NCM')}]`, cClass && `[cClassTrib ${cClass}]`].filter(Boolean).join(' ');
+      const ids = [X.t(p, 'NCM') && `[NCM ${X.t(p, 'NCM')}]`, cClass && `[cClassTrib ${cClass}]`].filter(Boolean).join(' ');
       return `<tr>
-        <td class="desc">${e(X.t(p, 'xProd'))}${adic ? `<div class="inf-ad">${e(adic)}</div>` : ''}<div class="ids-item">${e(ids)}</div></td>
+        <td class="desc">${X.t(p, 'cProd') ? `<b>${e(X.t(p, 'cProd'))}:</b> ` : ''}${e(X.t(p, 'xProd'))}${adic ? `<div class="inf-ad">${e(adic)}</div>` : ''}<div class="ids-item">${e(ids)}</div></td>
         <td class="c">${cst ? `<div>CST ${e(cst)}</div>` : ''}<div>CFOP ${e(X.t(p, 'CFOP'))}</div></td>
-        <td class="d">${e(F.enxuto(X.t(p, 'qCom'), 2, 4))}<div class="un">${e(X.t(p, 'uCom'))}</div></td>
-        <td class="d">${e(F.enxuto(X.t(p, 'vUnCom'), 2, 10))}</td>
+        <td class="d">${e(F.enxuto(X.t(p, 'qCom'), 4, 4))}<div class="un">${e(X.t(p, 'uCom'))}</div></td>
+        <td class="d">${e(F.enxuto(X.t(p, 'vUnCom'), 4, 10))}</td>
         <td class="d">${e(F.moeda(X.t(p, 'vProd')))}</td>
         <td>${gradeTrib(t.bases)}</td>
         <td>${gradeTrib(t.aliq, true)}</td>
@@ -453,6 +454,10 @@ window.Documentos = (() => {
     if (is) partes.push(`IS R$ ${F.moeda0(X.t(is, 'vIS'))}`);
     return `<div class="c-centro pequeno">Reforma tributária: ${e(partes.join(' · '))}</div>`;
   }
+
+  // Tabela de itens que ocupa o espaço livre da folha: com uma página só, os dados adicionais ficam no pé,
+  // como no DANFE tradicional (o quadro dos itens continua vazio até lá).
+  const areaItens = tabela => `<div class="area-itens">${tabela}<div class="itens-resto"></div></div>`;
 
   // ======================================================================
   // DANFE (NF-e modelo 55)
@@ -508,7 +513,7 @@ window.Documentos = (() => {
       </div>
       ${linha(
         campo('Natureza da operação', X.t(ide, 'natOp'), { w: 55 }),
-        campo('Protocolo de autorização de uso', prot ? `${X.t(prot, 'nProt')} - ${F.dataHora(X.t(prot, 'dhRecbto'))}` : '', { a: 'c' }))}
+        campo('Protocolo de autorização de uso', prot ? `${X.t(prot, 'nProt')} - ${F.dataHora(X.t(prot, 'dhRecbto'))}` : '', { a: 'c', cls: 'destaque' }))}
       ${linha(
         campo('Inscrição estadual', X.t(emit, 'IE'), { w: 33.4 }),
         campo('Inscrição estadual do subst. trib.', X.t(emit, 'IEST'), { w: 33.3 }),
@@ -621,8 +626,8 @@ window.Documentos = (() => {
         <td class="c">${e(cst)}</td>
         <td class="c">${e(X.t(p, 'CFOP'))}</td>
         <td class="c">${e(X.t(p, 'uCom'))}</td>
-        <td class="d">${e(F.enxuto(X.t(p, 'qCom'), 2, 4))}</td>
-        <td class="d">${e(F.enxuto(X.t(p, 'vUnCom'), 2, 10))}</td>
+        <td class="d">${e(F.enxuto(X.t(p, 'qCom'), 4, 4))}</td>
+        <td class="d">${e(F.enxuto(X.t(p, 'vUnCom'), 4, 10))}</td>
         <td class="d">${e(F.moeda(X.t(p, 'vProd')))}</td>
         <td class="d">${e(F.moeda(X.t(p, 'vDesc')))}</td>
         <td class="d">${e(F.moeda(X.t(icms, 'vBC')))}</td>
@@ -676,9 +681,9 @@ window.Documentos = (() => {
       const adicRtc = `
         ${secao('Dados adicionais')}
         <div class="linha fim-rtc">${campo('Informações complementares', compl, { w: qr ? 50 : 60, cls: 'adic' })}${campo('Reservado ao fisco', '', { cls: 'adic' })}${qrBox}</div>`;
-      return `<div class="folha a4">${marcas(X.t(ide, 'tpAmb'), prot, 'NF-e')}${canhoto}${cab}${destinatario}${fatura}${totaisRtc(inf)}${issqn}${temTransp ? transporte : ''}${produtosRtc(inf)}${adicRtc}</div>`;
+      return `<div class="folha a4 danfe-nfe">${marcas(X.t(ide, 'tpAmb'), prot, 'NF-e')}${canhoto}${cab}${destinatario}${fatura}${totaisRtc(inf)}${issqn}${temTransp ? transporte : ''}${areaItens(produtosRtc(inf))}${adicRtc}</div>`;
     }
-    return `<div class="folha a4">${marcas(X.t(ide, 'tpAmb'), prot, 'NF-e')}${canhoto}${cab}${destinatario}${fatura}${imposto}${transporte}${produtos}${issqn}${adicionais}</div>`;
+    return `<div class="folha a4 danfe-nfe">${marcas(X.t(ide, 'tpAmb'), prot, 'NF-e')}${canhoto}${cab}${destinatario}${fatura}${imposto}${transporte}${areaItens(produtos)}${issqn}${adicionais}</div>`;
   }
 
   // ======================================================================

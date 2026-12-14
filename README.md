@@ -177,7 +177,9 @@ Requisito: Microsoft Edge WebView2 Runtime (já vem no Windows 10/11 atualizado)
 
 ### Limitações conhecidas
 
-- O DANFE longo continua nas páginas seguintes repetindo só o cabeçalho da tabela de itens, sem o quadro do emitente e sem "Folha X/Y".
+- O DANFE longo continua nas páginas seguintes repetindo só o cabeçalho da tabela de itens, sem o quadro do emitente (o "FOLHA X/Y"
+  sai no alto de cada página). Os dados adicionais ficam no pé da folha quando a nota cabe numa página; numa nota longa vêm logo
+  depois do último item.
 - O PDF da NFC-e sai em folha A4, com o cupom centralizado.
 - NFS-e municipais fora do padrão ABRASF (como a NFS-e paulistana) abrem só como XML. O DACTE OS mostra o quadro
   específico só do modal rodoviário (fretamento). MDF-e de modal aéreo, aquaviário ou ferroviário

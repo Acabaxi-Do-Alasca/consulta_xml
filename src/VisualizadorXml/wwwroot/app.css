@@ -454,6 +454,10 @@ body.modo-xml .zoom { margin-left: auto; }
 
 /* ---------- impressão ---------- */
 @page { size: A4; margin: 5mm; }
+/* DANFE: "FOLHA X/Y" no alto de cada página (a do meio e a última não repetem o quadro do emitente) */
+@page danfe {
+  @top-right { content: "FOLHA " counter(page) "/" counter(pages); font: bold 6.5pt Arial, sans-serif; vertical-align: bottom; padding-bottom: .6mm; }
+}
 @media print {
   html, body { height: auto; overflow: visible; background: #fff; display: block; }
   #barra, #ferramentas, #vazio, #avisos, #soltar, #lote, #novidades { display: none !important; }
